@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2f2b25"/><stop offset="1" stop-color="#12110f"/></linearGradient>
+    <linearGradient id="meat"><stop stop-color="#c77b3e"/><stop offset=".45" stop-color="#864020"/><stop offset="1" stop-color="#432316"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="10" dy="18" stdDeviation="15" flood-color="#000" flood-opacity=".55"/></filter>
+    <pattern id="char" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M4 7l16 12M14 3L3 21" stroke="#321b11" stroke-width="3" opacity=".5"/></pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <g opacity=".12" stroke="#c8a35f"><path d="M0 100h800M0 500h800"/><path d="M100 0v600M700 0v600"/></g>
+  <ellipse cx="412" cy="319" rx="318" ry="214" fill="#161411" opacity=".8"/>
+  <g transform="rotate(-17 400 300)" filter="url(#shadow)">
+    <g stroke="#d0b17c" stroke-width="13" stroke-linecap="round"><path d="M168 180L632 420"/><path d="M173 420L627 180"/><path d="M400 127V473"/></g>
+    <g fill="url(#meat)" stroke="#4b2617" stroke-width="4">
+      <rect x="194" y="183" width="93" height="66" rx="20" transform="rotate(17 240 216)"/><rect x="310" y="200" width="98" height="67" rx="20" transform="rotate(17 359 233)"/><rect x="433" y="221" width="97" height="67" rx="20" transform="rotate(17 481 254)"/><rect x="545" y="241" width="85" height="62" rx="18" transform="rotate(17 587 272)"/>
+      <rect x="195" y="347" width="93" height="66" rx="20" transform="rotate(-17 240 380)"/><rect x="313" y="333" width="98" height="67" rx="20" transform="rotate(-17 362 366)"/><rect x="437" y="312" width="97" height="67" rx="20" transform="rotate(-17 485 345)"/><rect x="548" y="296" width="85" height="62" rx="18" transform="rotate(-17 590 327)"/>
+      <rect x="244" y="257" width="98" height="70" rx="21"/><rect x="370" y="250" width="98" height="70" rx="21"/><rect x="498" y="241" width="92" height="68" rx="20"/>
+    </g>
+    <g fill="url(#char)" opacity=".55"><rect x="202" y="187" width="79" height="55" rx="15" transform="rotate(17 240 216)"/><rect x="319" y="204" width="83" height="56" rx="15" transform="rotate(17 360 232)"/><rect x="252" y="263" width="82" height="58" rx="17"/></g>
+  </g>
+  <g fill="#e8d6b0"><ellipse cx="154" cy="407" rx="88" ry="55" transform="rotate(22 154 407)"/><ellipse cx="643" cy="191" rx="88" ry="55" transform="rotate(-20 643 191)"/></g>
+  <g fill="#b83c2c"><circle cx="139" cy="390" r="35"/><circle cx="670" cy="184" r="34"/></g>
+  <g fill="#4e7735"><ellipse cx="145" cy="331" rx="27" ry="11" transform="rotate(-30 145 331)"/><ellipse cx="650" cy="258" rx="28" ry="11" transform="rotate(28 650 258)"/><ellipse cx="690" cy="420" rx="23" ry="10" transform="rotate(-16 690 420)"/></g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <radialGradient id="bg"><stop stop-color="#4b3928"/><stop offset="1" stop-color="#1c1711"/></radialGradient>
+    <radialGradient id="plate"><stop stop-color="#302b24"/><stop offset=".78" stop-color="#171512"/><stop offset=".9" stop-color="#080807"/><stop offset="1" stop-color="#4a3926"/></radialGradient>
+    <radialGradient id="rice"><stop stop-color="#e9c46c"/><stop offset=".7" stop-color="#c69238"/><stop offset="1" stop-color="#9b6326"/></radialGradient>
+    <linearGradient id="meat"><stop stop-color="#9b542d"/><stop offset=".5" stop-color="#69311e"/><stop offset="1" stop-color="#3d2117"/></linearGradient>
+    <pattern id="grains" width="31" height="28" patternUnits="userSpaceOnUse"><ellipse cx="6" cy="6" rx="6" ry="2.4" fill="#f5d98b" transform="rotate(20 6 6)"/><ellipse cx="23" cy="15" rx="6" ry="2.4" fill="#a66b29" transform="rotate(-28 23 15)"/><ellipse cx="10" cy="24" rx="5" ry="2" fill="#e4b65a" transform="rotate(52 10 24)"/></pattern>
+    <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000" flood-opacity=".55"/></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="300" r="255" fill="url(#plate)" filter="url(#shadow)"/>
+  <circle cx="400" cy="300" r="220" fill="#b27b38"/>
+  <circle cx="400" cy="300" r="210" fill="url(#rice)"/>
+  <circle cx="400" cy="300" r="207" fill="url(#grains)" opacity=".9"/>
+  <g fill="url(#meat)" stroke="#432217" stroke-width="3"><rect x="305" y="204" width="78" height="57" rx="17" transform="rotate(-24 344 232)"/><rect x="433" y="224" width="70" height="58" rx="16" transform="rotate(18 468 253)"/><rect x="368" y="320" width="88" height="61" rx="18" transform="rotate(8 412 350)"/><rect x="267" y="361" width="63" height="48" rx="14" transform="rotate(-12 298 385)"/></g>
+  <g fill="none" stroke="#dc7627" stroke-width="12" stroke-linecap="round"><path d="M267 273l55 22"/><path d="M476 344l50-20"/><path d="M346 423l42-18"/><path d="M489 190l-29 37"/><path d="M242 327l-31 14"/></g>
+  <g fill="#4b7736"><ellipse cx="400" cy="230" rx="22" ry="9" transform="rotate(-25 400 230)"/><ellipse cx="530" cy="286" rx="20" ry="8" transform="rotate(35 530 286)"/><ellipse cx="324" cy="310" rx="20" ry="9" transform="rotate(20 324 310)"/><ellipse cx="457" cy="407" rx="19" ry="8" transform="rotate(-18 457 407)"/><ellipse cx="290" cy="439" rx="17" ry="7" transform="rotate(32 290 439)"/></g>
+  <g fill="#6c2e23"><circle cx="384" cy="282" r="7"/><circle cx="479" cy="381" r="7"/><circle cx="335" cy="391" r="6"/><circle cx="523" cy="229" r="6"/></g>
+  <g fill="#e9dcae"><circle cx="355" cy="258" r="4"/><circle cx="436" cy="293" r="4"/><circle cx="405" cy="382" r="4"/><circle cx="300" cy="335" r="4"/></g>
+</svg>

@@ -17,6 +17,11 @@
   let orderDetailId = null;
   let suppressStockToast = false;
   let lastStockSignature = stockSignature(state);
+  let banquetQuantities = {};
+  let banquetActiveFilter = 'all';
+  let editingCartKey = null;
+  let menuScrollHandler = null;
+  let filterScrollLockUntil = 0;
 
   const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const MONTHS_NOMINATIVE = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -56,7 +61,7 @@
   }
 
   function foodImage(dish, className = '') {
-    return `<img class="${className}" src="${esc(dish.image)}" alt="${esc(dish.name)}" loading="lazy" onerror="this.onerror=null;this.src=window.__lagmanichFallback">`;
+    return `<img class="${className}" src="${esc(dish.image)}" alt="${esc(dish.name)}" loading="eager" decoding="async" onerror="this.onerror=null;this.src=window.__lagmanichFallback">`;
   }
 
   function stockSignature(source = state) {
@@ -112,8 +117,33 @@
     return state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   }
 
+  function menuDishQty(dishId) {
+    return state.cart
+      .filter((item) => item.id === dishId && item.source === 'menu')
+      .reduce((sum, item) => sum + item.qty, 0);
+  }
+
   function fulfillmentLabel() {
     return state.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз';
+  }
+
+  function selectedBranch() {
+    return D.branches.find((branch) => branch.id === state.pickupBranchId) || D.branches[0];
+  }
+
+  function normalizeAddress(value) {
+    return String(value || '').toLocaleLowerCase('ru-RU').replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function gastroAddressSelected() {
+    if (state.fulfillment === 'pickup') return Boolean(selectedBranch().gastro);
+    const address = normalizeAddress(state.profile.address);
+    return address.includes('декабристов') && address.includes('45');
+  }
+
+  function fulfillmentDetails() {
+    if (state.fulfillment === 'delivery') return state.profile.address || 'Адрес не указан';
+    return `${selectedBranch().name} · ${selectedBranch().address}`;
   }
 
   function persist(nextState) {
@@ -140,10 +170,69 @@
 
   function renderView() {
     const renderers = { menu: renderMenu, gastro: renderGastro, banquet: renderBanquet, cart: renderCart, profile: renderProfile };
-    view.innerHTML = (renderers[currentPage] || renderMenu)();
+    const content = (renderers[currentPage] || renderMenu)();
+    view.innerHTML = currentPage === 'cart' ? renderOrderStatusBanner() + content : content;
     renderNav();
+    if (currentPage === 'menu') setupMenuScrollSpy();
+    else removeMenuScrollSpy();
     const titles = { menu: 'Меню', gastro: 'Гастро-буфет', banquet: 'Банкет', cart: 'Корзина', profile: 'Профиль' };
     document.title = `${titles[currentPage]} — Лагманыч`;
+  }
+
+  function setActiveFilter(filterId, scrollChip = false) {
+    activeFilter = filterId;
+    const chips = Array.from(document.querySelectorAll('.filter-chip'));
+    chips.forEach((chip) => chip.classList.toggle('active', chip.dataset.filter === filterId));
+    if (!scrollChip) return;
+    const activeChip = chips.find((chip) => chip.dataset.filter === filterId);
+    const rail = document.querySelector('.filter-rail');
+    if (activeChip && rail) {
+      const left = activeChip.offsetLeft - rail.clientWidth / 2 + activeChip.clientWidth / 2;
+      rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
+  }
+
+  function updateMenuScrollSpy() {
+    if (currentPage !== 'menu' || Date.now() < filterScrollLockUntil) return;
+    const ids = [...D.categories.map((category) => category.id), 'zagotovki'];
+    const threshold = 175;
+    let current = 'all';
+    ids.forEach((id) => {
+      const section = document.getElementById(`category-${id}`);
+      if (section && section.getBoundingClientRect().top <= threshold) current = id;
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) current = 'zagotovki';
+    if (current !== activeFilter) setActiveFilter(current, false);
+  }
+
+  function setupMenuScrollSpy() {
+    removeMenuScrollSpy();
+    menuScrollHandler = () => requestAnimationFrame(updateMenuScrollSpy);
+    window.addEventListener('scroll', menuScrollHandler, { passive: true });
+    window.addEventListener('resize', menuScrollHandler);
+    const rail = document.querySelector('.filter-rail');
+    if (rail) rail.scrollLeft = 0;
+    updateMenuScrollSpy();
+  }
+
+  function removeMenuScrollSpy() {
+    if (!menuScrollHandler) return;
+    window.removeEventListener('scroll', menuScrollHandler);
+    window.removeEventListener('resize', menuScrollHandler);
+    menuScrollHandler = null;
+  }
+
+  function renderOrderStatusBanner() {
+    if (!state.lastOrderId) return '';
+    const order = state.orders.find((item) => item.id === state.lastOrderId);
+    if (!order || order.status === 'done' || order.status === 'cancelled') return '';
+    const statusText = { new: 'Заказ принят', cooking: 'Готовится', ready: 'Готов к выдаче', done: 'Завершён', cancelled: 'Отменён' };
+    return `
+      <button class="order-status-banner" type="button" data-action="open-order-status">
+        <span class="status-banner-icon">${icon('clock')}</span>
+        <span class="status-banner-copy"><strong>${statusText[order.status] || 'Заказ принят'}</strong><small>${esc(order.id)} · ${formatDate(order.date)} · ${esc(order.time)}</small></span>
+        ${icon('arrow-right')}
+      </button>`;
   }
 
   function showToast(message, isError = false) {
@@ -161,6 +250,14 @@
     const available = S.isAvailable(state, dish.id);
     const tags = (dish.tags || []).map((tag) => `<span class="tag${tag === 'Острое' ? ' is-spicy' : ''}">${esc(tag)}</span>`).join('');
     const badge = dish.badge && available ? `<span class="photo-badge">${esc(dish.badge)}</span>` : '';
+    const quantity = menuDishQty(dish.id);
+    const quantityControl = quantity > 0 ? `
+      <div class="card-stepper" aria-label="Количество ${esc(dish.name)}">
+        <button type="button" data-action="card-qty" data-id="${esc(dish.id)}" data-delta="-1" aria-label="Убрать одну порцию">${icon('minus')}</button>
+        <span>${quantity}</span>
+        <button type="button" data-action="card-qty" data-id="${esc(dish.id)}" data-delta="1" aria-label="Добавить ещё одну порцию" ${available ? '' : 'disabled'}>${icon('plus')}</button>
+      </div>` : `
+      <button class="add-button" type="button" data-action="add-dish" data-id="${esc(dish.id)}" aria-label="${available ? `Добавить ${esc(dish.name)} в корзину` : `${esc(dish.name)} закончилось`}" ${available ? '' : 'disabled'}>${icon('plus')}</button>`;
     return `
       <article class="dish-card${available ? '' : ' is-out'}" id="dish-${esc(dish.id)}">
         <div class="dish-photo">
@@ -174,21 +271,17 @@
           ${tags ? `<div class="dish-tags">${tags}</div>` : '<div class="dish-tags"></div>'}
           <div class="dish-bottom">
             <span class="price">${S.money(dish.price)}</span>
-            <button class="add-button" type="button" data-action="add-dish" data-id="${esc(dish.id)}" aria-label="${available ? `Добавить ${esc(dish.name)} в корзину` : `${esc(dish.name)} закончилось`}" ${available ? '' : 'disabled'}>${icon('plus')}</button>
+            ${quantityControl}
           </div>
         </div>
       </article>`;
   }
 
   function renderMenu() {
-    const allMenuDishes = [...D.dishes, ...D.semiFinished];
-    const firstWithTag = (tag) => allMenuDishes.find((dish) => (dish.tags || []).includes(tag));
     const filters = [
       { id: 'all', label: 'Всё меню', target: 'menu-top' },
       ...D.categories.map((category) => ({ id: category.id, label: category.title, target: `category-${category.id}` })),
-      { id: 'beef', label: 'С говядиной', target: `dish-${(firstWithTag('С говядиной') || {}).id || 'lagman-classic'}`, feature: 'С говядиной' },
-      { id: 'lamb', label: 'С бараниной', target: `dish-${(firstWithTag('С бараниной') || {}).id || 'lagman-lamb'}`, feature: 'С бараниной' },
-      { id: 'spicy', label: 'Острое', target: `dish-${(firstWithTag('Острое') || {}).id || 'lagman-beef'}`, feature: 'Острое' }
+      { id: 'zagotovki', label: 'Полуфабрикаты', target: 'category-zagotovki' }
     ];
     const sections = D.categories.map((category) => {
       const items = D.dishes.filter((dish) => dish.category === category.id);
@@ -223,8 +316,22 @@
               ${icon('bike')}<span>Доставка<small>По адресу</small></span>
             </button>
           </div>
+          ${state.fulfillment === 'pickup' ? `
+            <div class="fulfillment-details">
+              <label for="pickup-branch">Выберите кафе</label>
+              <select id="pickup-branch">
+                ${D.branches.map((branch) => `<option value="${branch.id}" ${branch.id === state.pickupBranchId ? 'selected' : ''}>${esc(branch.name)} — ${esc(branch.address)}</option>`).join('')}
+              </select>
+            </div>` : `
+            <div class="fulfillment-details">
+              <label for="delivery-address">Адрес доставки</label>
+              <input id="delivery-address" type="text" autocomplete="street-address" placeholder="Улица, дом, квартира" value="${esc(state.profile.address || '')}">
+              <small>Адрес сохранится в профиле для следующего заказа.</small>
+            </div>`}
         </div>
       </div>
+
+      ${renderOrderStatusBanner()}
 
       <div class="filter-wrap">
         <div class="filter-rail" role="navigation" aria-label="Навигатор по меню">
@@ -237,12 +344,13 @@
       <section class="prep-section wood-card" id="category-zagotovki">
         <div class="prep-heading">
           <span class="prep-icon">${icon('home')}</span>
-          <div><h2>Заготовки</h2><p>Полуфабрикаты · доступны всегда для покупки домой</p></div>
+          <div><h2>Полуфабрикаты</h2><p>Заготовки · доступны всегда для покупки домой</p></div>
         </div>
         <div class="dish-grid">${D.semiFinished.map(renderDishCard).join('')}</div>
       </section>
 
-      <div class="menu-footnote">${icon('fire')} Готовим после вашего заказа — так вкуснее</div>`;
+      <div class="menu-footnote">${icon('fire')} Готовим после вашего заказа — так вкуснее</div>
+      <div class="menu-bottom-space" aria-hidden="true"></div>`;
   }
 
   function isInWindow(type) {
@@ -280,16 +388,44 @@
       </article>`;
   }
 
+  function renderGastroLocked() {
+    return `
+      ${renderOrderStatusBanner()}
+      <div class="page-intro">
+        <div class="eyebrow">Восточный двор</div>
+        <h1>Гастро-буфет</h1>
+        <p class="page-subtitle">ул. Декабристов, 45</p>
+      </div>
+      <div class="gastro-hero wood-card">
+        <img src="images/buffet.png" alt="Восточный двор — гастро-буфет и банкетный зал">
+      </div>
+      <div class="gastro-address">${icon('pin')}<span>ул. Декабристов, 45</span></div>
+      <div class="gastro-locked wood-card">
+        <div class="empty-plate">${icon('pin')}</div>
+        <h2>Только этот адрес</h2>
+        <p>Гастро-буфет работает исключительно по адресу: <strong>ул. Декабристов, 45</strong>. Выберите самовывоз из «Восточного двора» или укажите этот адрес для доставки.</p>
+        <button class="primary-button full-width" type="button" data-action="choose-gastro-pickup">Самовывоз с Декабристов, 45</button>
+        <button class="secondary-button full-width" type="button" data-action="choose-gastro-delivery" style="margin-top:9px">Доставить на этот адрес</button>
+      </div>`;
+  }
+
   function renderGastro() {
+    if (!gastroAddressSelected()) return renderGastroLocked();
     const dates = weekDates();
     if (!dates.includes(selectedDate)) selectedDate = dates[0];
     const dayMenu = S.getDayMenu(state, selectedDate);
     return `
+      ${renderOrderStatusBanner()}
       <div class="page-intro">
-        <div class="eyebrow">Дни недели</div>
+        <div class="eyebrow">Восточный двор</div>
         <h1>Гастро-буфет</h1>
         <p class="page-subtitle">Меню повторяется каждую неделю · выберите день</p>
       </div>
+
+      <div class="gastro-hero wood-card">
+        <img src="images/buffet.png" alt="Восточный двор — гастро-буфет и банкетный зал">
+      </div>
+      <div class="gastro-address">${icon('pin')}<span>ул. Декабристов, 45</span></div>
 
       <div class="week-card wood-card">
         <div class="week-toolbar">
@@ -405,7 +541,7 @@
             <div class="cart-item-bottom">
               <div class="qty-control">
                 <button type="button" data-action="qty-change" data-key="${esc(item.key)}" data-delta="-1" aria-label="Уменьшить количество">${icon('minus')}</button>
-                <span>${item.qty}</span>
+                ${editingCartKey === item.key ? `<input class="qty-input" type="number" min="1" max="99" inputmode="numeric" value="${item.qty}" data-cart-qty-input data-key="${esc(item.key)}" aria-label="Количество ${esc(dish.name)}">` : `<button class="qty-value" type="button" data-action="edit-cart-qty" data-key="${esc(item.key)}" aria-label="Изменить количество ${esc(dish.name)}">${item.qty}</button>`}
                 <button type="button" data-action="qty-change" data-key="${esc(item.key)}" data-delta="1" aria-label="Увеличить количество">${icon('plus')}</button>
               </div>
               <span class="price">${S.money(item.price * item.qty)}</span>
@@ -418,6 +554,7 @@
       <div class="cart-list">${items}</div>
       <div class="summary-card wood-card">
         <div class="summary-row"><span>Способ получения</span><strong>${fulfillmentLabel()}</strong></div>
+        <div class="summary-row"><span>${state.fulfillment === 'delivery' ? 'Адрес' : 'Кафе'}</span><strong class="summary-detail">${esc(fulfillmentDetails())}</strong></div>
         <div class="summary-row"><span>Блюда</span><strong>${S.money(cartTotal())}</strong></div>
         <div class="summary-row"><span>${state.fulfillment === 'delivery' ? 'Доставка' : 'Упаковка'}</span><strong>Бесплатно</strong></div>
         <div class="summary-row total"><span>Итого</span><strong>${S.money(cartTotal())}</strong></div>
@@ -443,7 +580,7 @@
           <div class="form-grid">
             <div class="form-field full"><label for="checkout-name">Ваше имя</label><input id="checkout-name" name="name" required autocomplete="name" placeholder="Как к вам обращаться" value="${esc(state.profile.name || '')}"></div>
             <div class="form-field full"><label for="checkout-phone">Телефон</label><input id="checkout-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+7 999 000-00-00" value="${esc(state.profile.phone || '')}"></div>
-            ${state.fulfillment === 'delivery' ? `<div class="form-field full"><label for="checkout-address">Адрес доставки</label><input id="checkout-address" name="address" required autocomplete="street-address" placeholder="Улица, дом, квартира"></div>` : ''}
+            ${state.fulfillment === 'delivery' ? `<div class="form-field full"><label for="checkout-address">Адрес доставки</label><input id="checkout-address" name="address" required autocomplete="street-address" placeholder="Улица, дом, квартира" value="${esc(state.profile.address || '')}"></div>` : `<div class="form-field full"><label>Кафе самовывоза</label><input value="${esc(fulfillmentDetails())}" readonly></div>`}
             <div class="form-field full"><label for="checkout-comment">Комментарий</label><textarea id="checkout-comment" name="comment" placeholder="Домофон, пожелания к блюдам"></textarea></div>
           </div>
           <p class="form-note">Если в корзине блюда на разные даты или время, мы оформим отдельные заказы для каждого интервала.</p>
@@ -453,42 +590,72 @@
   }
 
   function renderSuccessModal(orderIds) {
+    const isOrder = Array.isArray(orderIds);
     return `
-      <div class="modal-header"><h2>Заказ принят</h2><button class="modal-close" type="button" data-action="close-modal" aria-label="Закрыть">${icon('x')}</button></div>
+      <div class="modal-header"><h2>${isOrder ? 'Ваш заказ принят' : 'Заявка отправлена'}</h2><button class="modal-close" type="button" data-action="close-modal" aria-label="Закрыть">${icon('x')}</button></div>
       <div class="modal-body success-content">
         <div class="success-mark">${icon('check')}</div>
-        <h3>Спасибо!</h3>
-        <p>${Array.isArray(orderIds) ? `Номер${orderIds.length > 1 ? 'а заказов' : ' заказа'}: <strong>${esc(orderIds.join(', '))}</strong>` : `Заявка <strong>${esc(orderIds)}</strong> принята`}<br>Мы свяжемся с вами для подтверждения.</p>
-        <button class="primary-button full-width" type="button" data-action="success-profile" style="margin-top:14px">${Array.isArray(orderIds) ? 'К истории заказов' : 'Готово'} ${icon('arrow-right')}</button>
+        <h3>${isOrder ? 'Ваш заказ принят' : 'Спасибо, что выбрали нас!'}</h3>
+        <p>${isOrder ? `Номер${orderIds.length > 1 ? 'а заказов' : ' заказа'}: <strong>${esc(orderIds.join(', '))}</strong><br>Мы свяжемся с вами для подтверждения.` : 'Наш менеджер в ближайшее время свяжется с вами.'}</p>
+        <button class="primary-button full-width" type="button" data-action="${isOrder ? 'view-order-status' : 'close-modal'}" style="margin-top:14px">${isOrder ? 'Посмотреть статус заказа' : 'Готово'} ${icon('arrow-right')}</button>
       </div>`;
+  }
+
+  function renderBanquetDishCard(dish) {
+    const quantity = banquetQuantities[dish.id] || 0;
+    const quantityControl = quantity > 0 ? `
+      <div class="card-stepper" aria-label="Порции ${esc(dish.name)}">
+        <button type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="-1" aria-label="Уменьшить количество порций">${icon('minus')}</button>
+        <span>${quantity}</span>
+        <button type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="1" aria-label="Добавить порции">${icon('plus')}</button>
+      </div>` : `
+      <button class="add-button" type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="1" aria-label="Добавить порции ${esc(dish.name)}">${icon('plus')}</button>`;
+    return `
+      <article class="dish-card banquet-menu-card" id="banquet-dish-${esc(dish.id)}">
+        <div class="dish-photo">${foodImage(dish)}</div>
+        <div class="dish-body">
+          <h3 class="dish-title">${esc(dish.name)}</h3>
+          <p class="dish-description">${esc(dish.description)}</p>
+          <div class="dish-tags"><span class="tag">${esc(dish.portion)}</span><span class="tag">${S.money(dish.price)} за порцию</span></div>
+          <div class="dish-bottom">
+            <span class="price">${S.money(dish.price)}</span>
+            ${quantityControl}
+          </div>
+        </div>
+      </article>`;
   }
 
   function renderBanquet() {
     const tomorrow = S.keyForOffset(1);
     const defaultDate = S.keyForOffset(7);
+    const menuSections = D.banquetCategories.map((category) => {
+      const items = D.banquetDishes.filter((dish) => dish.category === category.id);
+      return `
+        <section class="dish-section banquet-category" id="banquet-category-${category.id}">
+          <div class="section-heading">
+            <div><h2>${esc(category.title)}</h2><p>${esc(category.subtitle)}</p></div>
+            <span class="count">${S.pad(items.length)}</span>
+          </div>
+          <div class="dish-grid">${items.map(renderBanquetDishCard).join('')}</div>
+        </section>`;
+    }).join('');
+
     return `
-      <div class="page-intro"><div class="eyebrow">Ваш праздник</div><h1>Банкет</h1><p class="page-subtitle">Собраем меню и сервировку под ваше мероприятие</p></div>
-      <div class="info-banner">${icon('sparkles')}<div><strong>От 10 гостей</strong><p>Оставьте заявку, и администратор свяжется с вами, уточнит детали и подтвердит бронирование.</p></div></div>
+      <div class="page-intro"><div class="eyebrow">Ваш праздник</div><h1>Банкет</h1><p class="page-subtitle">Соберите меню по порциям — до 60 гостей</p></div>
+      <div class="gastro-hero wood-card">
+        <img src="images/buffet.png" alt="Восточный двор — гастро-буфет и банкетный зал">
+      </div>
+      <div class="gastro-address">${icon('pin')}<span>ул. Декабристов, 45</span></div>
+      <div class="info-banner">${icon('sparkles')}<div><strong>До 60 гостей</strong><p>Укажите длительность мероприятия и точное количество порций каждого блюда. Администратор подтвердит бронирование.</p></div></div>
       <form class="form-card wood-card" id="banquet-form">
         <h2 class="form-section-title">${icon('calendar')} Дата и гости</h2>
         <div class="form-grid">
           <div class="form-field"><label for="banquet-date">Дата мероприятия</label><input id="banquet-date" name="date" type="date" min="${tomorrow}" required value="${defaultDate}"></div>
-          <div class="form-field"><label for="banquet-time">Время</label><input id="banquet-time" name="time" type="time" min="10:00" max="23:00" required value="18:00"></div>
-          <div class="form-field full"><label for="banquet-guests">Количество гостей</label><input id="banquet-guests" name="guests" type="number" min="10" max="150" required value="30"></div>
+          <div class="form-field"><label for="banquet-time">Время начала</label><input id="banquet-time" name="time" type="time" min="10:00" max="23:00" required value="18:00"></div>
+          <div class="form-field"><label for="banquet-duration">Бронирование на</label><select id="banquet-duration" name="duration" required><option value="1">1 час</option><option value="2" selected>2 часа</option><option value="3">3 часа</option><option value="4">4 часа</option><option value="5">5 часов</option></select></div>
+          <div class="form-field"><label for="banquet-guests">Количество гостей</label><input id="banquet-guests" name="guests" type="number" min="1" max="60" inputmode="numeric" required value="20" placeholder="До 60"><small class="field-hint">Максимум 60 гостей</small></div>
         </div>
-        <div class="form-divider"></div>
-        <h2 class="form-section-title">${icon('utensils')} Банкетное меню</h2>
-        <div class="banquet-dishes">
-          ${D.banquetDishes.map((dish) => `
-            <label class="banquet-dish">
-              <input type="checkbox" name="dishes" value="${dish.id}">
-              <span class="check-mark">${icon('check')}</span>
-              ${foodImage(dish)}
-              <span><strong>${esc(dish.name)}</strong><small>${esc(dish.portion)} · на гостя</small></span>
-              <span class="price">${S.money(dish.price)}</span>
-            </label>`).join('')}
-        </div>
-        <div class="summary-row total" style="margin-top:13px"><span>Ориентировочно</span><strong id="banquet-estimate">0 ₽</strong></div>
+        <div class="summary-row total" style="margin-top:13px"><span>Выбранные порции</span><strong id="banquet-estimate">0 ₽</strong></div>
         <div class="form-divider"></div>
         <h2 class="form-section-title">${icon('phone')} Контакты</h2>
         <div class="form-grid">
@@ -498,17 +665,40 @@
         </div>
         <button class="primary-button full-width" type="submit" style="margin-top:17px">Отправить заявку ${icon('arrow-right')}</button>
         <p class="form-note">Отправка заявки не обязывает к оплате. Стоимость и меню подтвердит администратор.</p>
-      </form>`;
+      </form>
+      <div class="banquet-menu-heading"><div class="eyebrow">Меню по порциям</div><h2>Банкетное меню</h2></div>
+      <div class="filter-wrap banquet-filter-wrap">
+        <div class="filter-rail" role="navigation" aria-label="Категории банкетного меню">
+          <button class="filter-chip${banquetActiveFilter === 'all' ? ' active' : ''}" type="button" data-action="scroll-banquet-filter" data-filter="all" data-target="banquet-menu-top">Всё меню</button>
+          ${D.banquetCategories.map((category) => `<button class="filter-chip${banquetActiveFilter === category.id ? ' active' : ''}" type="button" data-action="scroll-banquet-filter" data-filter="${category.id}" data-target="banquet-category-${category.id}">${esc(category.title)}</button>`).join('')}
+        </div>
+      </div>
+      <div id="banquet-menu-top"></div>
+      ${menuSections}`;
+  }
+
+  function banquetTotal() {
+    return Object.entries(banquetQuantities).reduce((sum, [id, qty]) => {
+      const dish = D.banquetDishes.find((item) => item.id === id);
+      return sum + (dish ? dish.price * qty : 0);
+    }, 0);
   }
 
   function updateBanquetEstimate() {
-    const form = document.getElementById('banquet-form');
     const estimate = document.getElementById('banquet-estimate');
-    if (!form || !estimate) return;
-    const guests = Math.max(0, Number(form.elements.guests.value) || 0);
-    const selected = Array.from(form.querySelectorAll('input[name="dishes"]:checked')).map((input) => input.value);
-    const perGuest = selected.reduce((sum, id) => sum + ((S.getDish(id) || {}).price || 0), 0);
-    estimate.textContent = `${S.money(perGuest * guests)} · ${guests} ${plural(guests, ['гость', 'гостя', 'гостей'])}`;
+    if (!estimate) return;
+    const portions = Object.values(banquetQuantities).reduce((sum, qty) => sum + qty, 0);
+    estimate.textContent = `${S.money(banquetTotal())} · ${portions} ${plural(portions, ['порция', 'порции', 'порций'])}`;
+  }
+
+  function changeBanquetQty(dishId, delta) {
+    const dish = D.banquetDishes.find((item) => item.id === dishId);
+    if (!dish) return;
+    const next = Math.max(0, (banquetQuantities[dishId] || 0) + delta);
+    if (next) banquetQuantities[dishId] = next;
+    else delete banquetQuantities[dishId];
+    renderView();
+    updateBanquetEstimate();
   }
 
   function renderProfile() {
@@ -534,6 +724,7 @@
         <div class="form-grid">
           <div class="form-field full"><label for="profile-name">Имя</label><input id="profile-name" name="name" autocomplete="name" placeholder="Ваше имя" value="${esc(profile.name || '')}"></div>
           <div class="form-field full"><label for="profile-phone">Телефон</label><input id="profile-phone" name="phone" type="tel" autocomplete="tel" placeholder="+7 999 000-00-00" value="${esc(profile.phone || '')}"></div>
+          <div class="form-field full"><label for="profile-address">Адрес доставки</label><input id="profile-address" name="address" autocomplete="street-address" placeholder="Улица, дом, квартира" value="${esc(profile.address || '')}"></div>
           <div class="form-field full"><label for="profile-email">Email</label><input id="profile-email" name="email" type="email" autocomplete="email" placeholder="mail@example.ru" value="${esc(profile.email || '')}"></div>
           <div class="form-field full"><label for="profile-birthday">День рождения</label><input id="profile-birthday" name="birthday" type="date" value="${esc(profile.birthday || '')}"></div>
         </div>
@@ -560,15 +751,26 @@
   function renderOrderDetailsModal() {
     const order = state.orders.find((item) => item.id === orderDetailId);
     if (!order) return '';
+    const steps = [
+      { id: 'new', label: 'Заказ принят' },
+      { id: 'cooking', label: 'Готовится' },
+      { id: 'ready', label: 'Готов к выдаче' },
+      { id: 'done', label: 'Завершён' }
+    ];
+    const currentIndex = Math.max(0, steps.findIndex((step) => step.id === order.status));
     return `
       <div class="modal-header"><h2>${esc(order.id)}</h2><button class="modal-close" type="button" data-action="close-modal" aria-label="Закрыть">${icon('x')}</button></div>
       <div class="modal-body">
-        <p class="modal-description">${formatDate(order.date, true)} · ${esc(order.time)} · ${STATUS_LABELS[order.status] || order.status}</p>
+        <p class="modal-description">${formatDate(order.date, true)} · ${esc(order.time)} · ${order.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз'}</p>
+        <div class="order-status-steps">
+          ${steps.map((step, index) => `<div class="order-status-step${index <= currentIndex ? ' is-active' : ''}"><span>${index <= currentIndex ? icon('check') : index + 1}</span><strong>${step.label}</strong></div>`).join('')}
+        </div>
         <div class="cart-list">${order.items.map((item) => {
           const dish = S.getDish(item.id) || { name: 'Блюдо', image: '', price: item.price };
           return `<div class="summary-row"><span>${esc(dish.name)} × ${item.qty}</span><strong>${S.money(item.price * item.qty)}</strong></div>`;
         }).join('')}</div>
         <div class="summary-row total"><span>Итого</span><strong>${S.money(order.total)}</strong></div>
+        <button class="secondary-button full-width" type="button" data-action="close-modal" style="margin-top:15px">Закрыть</button>
       </div>`;
   }
 
@@ -617,6 +819,27 @@
     }
     persist(state);
     showToast(`${dish.name} — в корзине`);
+  }
+
+  function changeMenuDishQty(dishId, delta) {
+    const dish = S.getDish(dishId);
+    if (!dish) return;
+    let item = state.cart.find((entry) => entry.id === dishId && entry.source === 'menu');
+    if (delta > 0 && !S.isAvailable(state, dishId)) {
+      showToast('Это блюдо закончилось', true);
+      return;
+    }
+    if (!item && delta > 0) {
+      const date = S.dateKey();
+      const time = nowTime();
+      const key = [dish.id, 'menu', date, time, ''].join('|');
+      item = { key, id: dish.id, qty: 0, price: dish.price, source: 'menu', date, time, type: '' };
+      state.cart.push(item);
+    }
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) state.cart = state.cart.filter((entry) => entry.key !== item.key);
+    persist(state);
   }
 
   function handleGastroAdd(dishId, type, date) {
@@ -671,7 +894,9 @@
         customer: name,
         phone,
         fulfillment: state.fulfillment,
-        address: state.fulfillment === 'delivery' ? String(data.get('address') || '').trim() : '',
+        branchId: state.fulfillment === 'pickup' ? selectedBranch().id : '',
+        branchName: state.fulfillment === 'pickup' ? selectedBranch().name : '',
+        address: state.fulfillment === 'delivery' ? String(data.get('address') || '').trim() : selectedBranch().address,
         comment: String(data.get('comment') || '').trim(),
         items: items.map((item) => ({ id: item.id, qty: item.qty, price: item.price })),
         total: items.reduce((sum, item) => sum + item.qty * item.price, 0),
@@ -682,8 +907,10 @@
 
     state.orders = [...newOrders, ...state.orders];
     state.cart = [];
+    state.lastOrderId = newOrders[0].id;
     state.profile.name = name;
     state.profile.phone = phone;
+    if (state.fulfillment === 'delivery') state.profile.address = String(data.get('address') || '').trim();
     persist(state);
     successOrderIds = newOrders.map((order) => order.id);
     openModal('success');
@@ -691,8 +918,15 @@
 
   function submitBanquet(form) {
     const data = new FormData(form);
-    const selected = data.getAll('dishes');
+    const items = Object.entries(banquetQuantities)
+      .filter(([, qty]) => qty > 0)
+      .map(([id, qty]) => {
+        const dish = D.banquetDishes.find((item) => item.id === id);
+        return dish ? { id, qty, price: dish.price, name: dish.name } : null;
+      })
+      .filter(Boolean);
     const guests = Number(data.get('guests'));
+    const durationHours = Number(data.get('duration'));
     const date = String(data.get('date') || '');
     const phone = String(data.get('phone') || '').trim();
     const name = String(data.get('name') || '').trim();
@@ -700,43 +934,45 @@
       showToast('Выберите дату не раньше завтрашнего дня', true);
       return;
     }
-    if (!selected.length) {
-      showToast('Выберите хотя бы одно блюдо', true);
+    if (!items.length) {
+      showToast('Выберите хотя бы одно блюдо и укажите порции', true);
       return;
     }
     if (!name || phone.replace(/\D/g, '').length < 10) {
       showToast('Проверьте имя и телефон', true);
       return;
     }
-    if (guests < 10 || guests > 150) {
-      showToast('Банкеты доступны от 10 до 150 гостей', true);
+    if (guests < 1 || guests > 60) {
+      showToast('Банкеты доступны от 1 до 60 гостей', true);
+      return;
+    }
+    if (durationHours < 1 || durationHours > 5) {
+      showToast('Выберите длительность от 1 до 5 часов', true);
       return;
     }
     const requestId = `БК-${String(Date.now()).slice(-5)}`;
-    const perGuest = selected.reduce((sum, id) => sum + ((S.getDish(id) || {}).price || 0), 0);
     state.banquetRequests.push({
       id: requestId,
       date,
       time: String(data.get('time') || ''),
+      durationHours,
       guests,
       customer: name,
       phone,
       comment: String(data.get('comment') || '').trim(),
-      dishIds: selected,
-      total: perGuest * guests,
+      items,
+      dishIds: items.map((item) => item.id),
+      total: items.reduce((sum, item) => sum + item.qty * item.price, 0),
       status: 'new',
       createdAt: new Date().toISOString()
     });
     state.profile.name = name;
     state.profile.phone = phone;
     persist(state);
-    form.reset();
-    document.getElementById('banquet-date').value = S.keyForOffset(7);
-    document.getElementById('banquet-time').value = '18:00';
-    document.getElementById('banquet-guests').value = '30';
-    updateBanquetEstimate();
+    banquetQuantities = {};
     successOrderIds = requestId;
     openModal('success');
+    renderView();
   }
 
   document.addEventListener('click', (event) => {
@@ -751,12 +987,33 @@
     if (action === 'set-fulfillment') {
       state.fulfillment = button.dataset.mode === 'delivery' ? 'delivery' : 'pickup';
       persist(state);
-      showToast(state.fulfillment === 'delivery' ? 'Доставка по адресу' : 'Самовывоз из кафе');
+      showToast(state.fulfillment === 'delivery' ? 'Укажите адрес доставки' : `Самовывоз: ${selectedBranch().name}`);
+    }
+
+    if (action === 'choose-gastro-pickup') {
+      state.fulfillment = 'pickup';
+      state.pickupBranchId = 'vostochny-dvor';
+      persist(state);
+      showToast('Выбран «Восточный двор» — ул. Декабристов, 45');
+    }
+
+    if (action === 'choose-gastro-delivery') {
+      state.fulfillment = 'delivery';
+      state.profile.address = 'ул. Декабристов, 45';
+      persist(state);
+      showToast('Адрес гастро-буфета сохранён');
     }
 
     if (action === 'scroll-filter') {
-      activeFilter = button.dataset.filter;
-      document.querySelectorAll('.filter-chip').forEach((chip) => chip.classList.toggle('active', chip.dataset.filter === activeFilter));
+      filterScrollLockUntil = Date.now() + 900;
+      setActiveFilter(button.dataset.filter, false);
+      const target = document.getElementById(button.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (action === 'scroll-banquet-filter') {
+      banquetActiveFilter = button.dataset.filter;
+      document.querySelectorAll('.banquet-filter-wrap .filter-chip').forEach((chip) => chip.classList.toggle('active', chip.dataset.filter === banquetActiveFilter));
       const target = document.getElementById(button.dataset.target);
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -769,6 +1026,14 @@
         return;
       }
       addToCart(dish);
+    }
+
+    if (action === 'card-qty') {
+      changeMenuDishQty(button.dataset.id, Number(button.dataset.delta));
+    }
+
+    if (action === 'banquet-qty') {
+      changeBanquetQty(button.dataset.id, Number(button.dataset.delta));
     }
 
     if (action === 'add-gastro') handleGastroAdd(button.dataset.id, button.dataset.type, button.dataset.date);
@@ -825,6 +1090,16 @@
       persist(state);
     }
 
+    if (action === 'edit-cart-qty') {
+      editingCartKey = button.dataset.key;
+      renderView();
+      const input = document.querySelector(`[data-cart-qty-input][data-key="${CSS.escape(button.dataset.key)}"]`);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
     if (action === 'remove-cart') {
       state.cart = state.cart.filter((entry) => entry.key !== button.dataset.key);
       persist(state);
@@ -839,9 +1114,12 @@
 
     if (action === 'go-menu') window.location.hash = 'menu';
 
-    if (action === 'success-profile') {
+    if (action === 'view-order-status' || action === 'open-order-status') {
+      if (!state.lastOrderId) return;
+      const id = state.lastOrderId;
       closeModal();
-      window.location.hash = 'profile';
+      orderDetailId = id;
+      openModal('order-details');
     }
   });
 
@@ -861,6 +1139,7 @@
         ...state.profile,
         name: String(data.get('name') || '').trim(),
         phone: String(data.get('phone') || '').trim(),
+        address: String(data.get('address') || '').trim(),
         email: String(data.get('email') || '').trim(),
         birthday: String(data.get('birthday') || '')
       };
@@ -870,11 +1149,41 @@
   });
 
   document.addEventListener('input', (event) => {
+    if (event.target.id === 'banquet-guests') {
+      const value = Number(event.target.value);
+      if (value > 60) {
+        event.target.value = '60';
+        showToast('Максимальное количество гостей — 60', true);
+      }
+    }
     if (event.target.closest('#banquet-form')) updateBanquetEstimate();
   });
 
   document.addEventListener('change', (event) => {
+    if (event.target.id === 'banquet-guests' && Number(event.target.value) > 60) {
+      event.target.value = '60';
+      showToast('Максимальное количество гостей — 60', true);
+    }
+    if (event.target.matches('[data-cart-qty-input]')) {
+      const item = state.cart.find((entry) => entry.key === event.target.dataset.key);
+      if (!item) return;
+      const quantity = Math.min(99, Math.max(1, Number(event.target.value) || 1));
+      item.qty = quantity;
+      editingCartKey = null;
+      persist(state);
+      return;
+    }
     if (event.target.closest('#banquet-form')) updateBanquetEstimate();
+    if (event.target.id === 'pickup-branch') {
+      state.pickupBranchId = event.target.value;
+      persist(state);
+      showToast(`Самовывоз: ${selectedBranch().name}`);
+    }
+    if (event.target.id === 'delivery-address') {
+      state.profile.address = event.target.value.trim();
+      persist(state);
+      if (state.profile.address) showToast('Адрес доставки сохранён');
+    }
     if (event.target.classList.contains('notification-toggle')) {
       state.profile.notifications[event.target.dataset.key] = event.target.checked;
       persist(state);
@@ -883,6 +1192,10 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && activeModal) closeModal();
+    if (event.key === 'Enter' && event.target.matches('[data-cart-qty-input]')) {
+      event.preventDefault();
+      event.target.blur();
+    }
   });
 
   window.addEventListener('hashchange', () => {
@@ -891,6 +1204,9 @@
     currentPage = nextPage;
     closeModal();
     renderView();
+    if (currentPage === 'gastro' && !gastroAddressSelected()) {
+      showToast('Гастро-буфет доступен только по адресу: ул. Декабристов, 45', true);
+    }
     if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
   });
 
@@ -907,6 +1223,11 @@
       } else {
         renderModal();
       }
+    }
+    if (activeModal === 'order-details') {
+      const order = state.orders.find((item) => item.id === orderDetailId);
+      if (!order || order.status === 'done' || order.status === 'cancelled') closeModal();
+      else renderModal();
     }
     if (stockChanged && !suppressStockToast) showToast('Наличие блюд обновлено');
   });

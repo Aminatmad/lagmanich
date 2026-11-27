@@ -178,13 +178,30 @@
     { id: 'bf-chicken-plov', name: 'Плов с курицей', price: 390, image: image('photo-1512058564366-18510be2db19'), description: 'Рис, курица, морковь и немного кинзы.', tags: ['С курицей'] }
   ];
 
+  const banquetCategories = [
+    { id: 'zakuski', title: 'Закуски', subtitle: 'Для начала праздничного стола' },
+    { id: 'goryachee', title: 'Горячее', subtitle: 'Горячие блюда из казана и тандыра' },
+    { id: 'deserty', title: 'Десерты', subtitle: 'Сладкое завершение вечера' },
+    { id: 'napitki', title: 'Напитки', subtitle: 'Чай, лимонады и компоты' }
+  ];
+
   const banquetDishes = [
-    { id: 'lagman-classic', name: 'Лагман классический', price: 390, image: dishes[0].image, portion: '400 г' },
-    { id: 'plov-lamb', name: 'Плов с ягнёнком', price: 430, image: dishes[7].image, portion: '350 г' },
-    { id: 'shashlyk-lamb', name: 'Шашлык из баранины', price: 490, image: dishes[9].image, portion: '200 г' },
-    { id: 'manti-classic', name: 'Манты классические', price: 290, image: dishes[3].image, portion: '5 шт.' },
-    { id: 'suzma-salad', name: 'Салат с сузмой', price: 220, image: dishes[17].image, portion: '180 г' },
-    { id: 'tandir-nan', name: 'Тандыр-нан', price: 120, image: dishes[13].image, portion: '1 шт.' }
+    { id: 'tashkent-salad', category: 'zakuski', name: 'Салат «Ташкент»', price: 350, image: image('photo-1546069901-ba9599a7e63c'), portion: '1 порция', description: 'Свежие овощи, нежная телятина и ореховый соус.' },
+    { id: 'achichuk', category: 'zakuski', name: 'Ачичук', price: 190, image: dishes[15].image, portion: '1 порция', description: 'Помидоры, огурец, лук, зелень и курдючное масло.' },
+    { id: 'samosa', category: 'zakuski', name: 'Самса с бараниной', price: 160, image: dishes[12].image, portion: '1 шт.', description: 'Хрустящее слоёное тесто и сочная баранина.' },
+    { id: 'plov-lamb', category: 'goryachee', name: 'Плов с ягнёнком', price: 430, image: dishes[7].image, portion: '1 порция', description: 'Рис-девзира, баранина, морковь и зира.' },
+    { id: 'manti-classic', category: 'goryachee', name: 'Манты классические', price: 290, image: dishes[3].image, portion: '5 шт.', description: 'Говядина с бараниной, лук и чёрный перец.' },
+    { id: 'lagman-classic', category: 'goryachee', name: 'Лагман классический', price: 390, image: dishes[0].image, portion: '1 порция', description: 'Говядина, домашняя лапша, томаты и зелень.' },
+    { id: 'shashlyk-lamb', category: 'goryachee', name: 'Шашлык из баранины', price: 490, image: dishes[9].image, portion: '1 шампур', description: 'Баранина на углях, лук и лепёшка.' },
+    { id: 'baklava', category: 'deserty', name: 'Пахлава', price: 190, image: dishes[14].image, portion: '1 порция', description: 'Слоёное тесто, орехи и фисташковый сироп.' },
+    { id: 'green-tea', category: 'napitki', name: 'Зелёный чай', price: 120, image: dishes[18].image, portion: '1 чайник', description: 'Крупнолистовой чай, чайник на двоих.' },
+    { id: 'lemonade', category: 'napitki', name: 'Домашний лимонад', price: 190, image: dishes[19].image, portion: '1 стакан', description: 'Лимон, мята, имбирь и газированная вода.' },
+    { id: 'compote', category: 'napitki', name: 'Компот из сухофруктов', price: 160, image: dishes[20].image, portion: '1 стакан', description: 'Изюм, курага, яблоко и немного корицы.' }
+  ];
+
+  const branches = [
+    { id: 'vostochny-dvor', name: 'Восточный двор', address: 'ул. Декабристов, 45', gastro: true },
+    { id: 'lagmanich-center', name: 'Лагманыч · Центр', address: 'ул. Пушкина, 14', gastro: false }
   ];
 
   const weeklyMenu = {
@@ -197,7 +214,8 @@
     6: { breakfast: ['bf-mastava'], lunch: ['bf-chicken-plov'] }
   };
 
-  const allDishes = [...dishes, ...semiFinished, ...buffetDishes];
+  const existingDishIds = new Set([...dishes, ...semiFinished, ...buffetDishes].map((dish) => dish.id));
+  const allDishes = [...dishes, ...semiFinished, ...buffetDishes, ...banquetDishes.filter((dish) => !existingDishIds.has(dish.id))];
   const STORAGE_KEY = 'lagmanich_state_v2';
   const listeners = new Set();
   const broadcast = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lagmanich-live') : null;
@@ -226,6 +244,7 @@
     return {
       version: 2,
       cart: [],
+      lastOrderId: null,
       orders: [
         {
           id: 'ЛГ-1048', date: dateKey(), time: '12:40', type: 'current', status: 'new',
@@ -249,10 +268,11 @@
       ],
       banquetRequests: [],
       profile: {
-        name: '', phone: '', email: '', birthday: '',
+        name: '', phone: '', email: '', birthday: '', address: '',
         notifications: { orders: true, buffet: true, offers: false }
       },
       fulfillment: 'pickup',
+      pickupBranchId: 'vostochny-dvor',
       stock,
       weeklyMenu,
       overrides: {},
@@ -278,6 +298,7 @@
         weeklyMenu: { ...initial.weeklyMenu, ...(parsed.weeklyMenu || {}) },
         admins: Array.isArray(parsed.admins) ? parsed.admins : initial.admins,
         orders: Array.isArray(parsed.orders) ? parsed.orders : initial.orders,
+        banquetRequests: Array.isArray(parsed.banquetRequests) ? parsed.banquetRequests : initial.banquetRequests,
         cart: Array.isArray(parsed.cart) ? parsed.cart : []
       };
     } catch (error) {
@@ -328,7 +349,7 @@
     };
   };
 
-  window.LagmanichData = { categories, dishes, semiFinished, buffetDishes, banquetDishes, weeklyMenu, allDishes };
+  window.LagmanichData = { categories, dishes, semiFinished, buffetDishes, banquetCategories, banquetDishes, branches, weeklyMenu, allDishes };
   window.LagmanichStore = {
     STORAGE_KEY,
     dateKey, fromKey, addDays, keyForOffset, startOfWeek, money, pad,

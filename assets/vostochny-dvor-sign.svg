@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3b2718"/><stop offset=".5" stop-color="#20150e"/><stop offset="1" stop-color="#3a2516"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0ad"/><stop offset=".25" stop-color="#d9aa4f"/><stop offset=".55" stop-color="#8f5d20"/><stop offset=".78" stop-color="#e5bd68"/><stop offset="1" stop-color="#9a6728"/></linearGradient>
+    <linearGradient id="bear" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e5b866"/><stop offset=".55" stop-color="#a86f2c"/><stop offset="1" stop-color="#5c3616"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000" flood-opacity=".55"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1200" height="400" rx="34" fill="url(#wood)" stroke="url(#gold)" stroke-width="12"/>
+  <rect x="22" y="22" width="1156" height="356" rx="24" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".8"/>
+  <path d="M42 118C170 62 232 77 310 110M890 110C968 77 1030 62 1158 118M42 282C170 338 232 323 310 290M890 290C968 323 1030 338 1158 282" fill="none" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M600 28C650 72 700 74 748 28M600 372C650 328 700 326 748 372" fill="none" stroke="url(#gold)" stroke-width="5"/>
+  <g fill="none" stroke="url(#gold)" stroke-width="4" opacity=".9">
+    <path d="M74 96c-28-28 28-42 0-70M74 96c20-24 44-20 54-4M74 96c-20-24-44-20-54-4"/>
+    <path d="M1126 96c28-28-28-42 0-70M1126 96c-20-24-44-20-54-4M1126 96c20-24 44-20 54-4"/>
+    <path d="M74 304c-28 28 28 42 0 70M74 304c20 24 44 20 54 4M74 304c-20 24-44 20-54 4"/>
+    <path d="M1126 304c28 28-28 42 0 70M1126 304c-20 24-44 20-54 4M1126 304c20 24 44 20 54 4"/>
+  </g>
+  <g transform="translate(600 105)" filter="url(#shadow)">
+    <circle cx="-45" cy="-10" r="30" fill="url(#bear)" stroke="#efc878" stroke-width="4"/>
+    <circle cx="45" cy="-10" r="30" fill="url(#bear)" stroke="#efc878" stroke-width="4"/>
+    <path d="M-65 12C-72 65-42 101 0 108C42 101 72 65 65 12C52-24-52-24-65 12Z" fill="url(#bear)" stroke="#efc878" stroke-width="5"/>
+    <ellipse cx="0" cy="58" rx="34" ry="25" fill="#e8c47e"/>
+    <ellipse cx="0" cy="45" rx="13" ry="9" fill="#2a180d"/>
+    <path d="M0 54v15M0 69c-10 10-20 6-24 0M0 69c10 10 20 6 24 0" fill="none" stroke="#2a180d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="-26" cy="27" r="6" fill="#24140a"/><circle cx="26" cy="27" r="6" fill="#24140a"/>
+    <path d="M-43 12c10-8 22-8 32-2M11 10c10-6 22-6 32 2" fill="none" stroke="#5b3516" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <text x="600" y="252" fill="url(#gold)" stroke="#5f3b16" stroke-width="2" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-weight="700" letter-spacing="7" text-anchor="middle" filter="url(#glow)">ВОСТОЧНЫЙ ДВОР</text>
+  <path d="M300 274h900" stroke="url(#gold)" stroke-width="4"/>
+  <text x="600" y="326" fill="url(#gold)" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="12" text-anchor="middle">ГАСТРОБУФЕТ</text>
+  <g fill="url(#gold)" font-family="Georgia,serif" font-size="17" font-weight="700" text-anchor="middle">
+    <text x="175" y="176">ВКУСНАЯ ЕДА</text><text x="175" y="201">КАЖДЫЙ ДЕНЬ</text>
+    <text x="1025" y="176">БАНКЕТНЫЙ ЗАЛ</text><text x="1025" y="201">МЕРОПРИЯТИЯ</text>
+  </g>
+  <g fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round">
+    <path d="M95 224h58c0 24 58 24 58 0M103 244h100M124 212c-10-12 10-18 0-30M154 212c-10-12 10-18 0-30"/>
+    <path d="M992 244h56M1000 244c0-31 40-31 40 0M1020 213v-15"/>
+  </g>
+</svg>

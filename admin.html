@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css">
-  <script src="data.js" defer></script>
-  <script src="admin.js" defer></script>
+  <link rel="stylesheet" href="admin.css?v=20261127-9">
+  <script src="data.js?v=20261127-9" defer></script>
+  <script src="admin.js?v=20261127-9" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Перейти к содержимому</a>
@@ -116,6 +116,11 @@
         <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg>
         <span>Заказы</span>
         <span class="nav-count" id="nav-orders-count" hidden>0</span>
+      </button>
+      <button class="nav-item" type="button" data-view="banquets">
+        <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+        <span>Банкеты</span>
+        <span class="nav-count" id="nav-banquets-count" hidden>0</span>
       </button>
       <button class="nav-item" type="button" data-view="admins" data-owner-only hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-admins"></use></svg>
@@ -284,7 +289,10 @@
         </div>
         <div class="results-line">
           <p id="orders-results-count" aria-live="polite"></p>
-          <span class="results-hint">Статусы синхронизируются с клиентским приложением</span>
+          <div class="results-actions">
+            <span class="results-hint">Статусы синхронизируются с клиентским приложением</span>
+            <button class="button button--secondary button--small" type="button" id="refresh-orders">Обновить</button>
+          </div>
         </div>
         <div id="orders-groups"></div>
         <div class="panel empty-state" id="orders-empty" hidden>
@@ -292,6 +300,20 @@
           <h2>Заказов не найдено</h2>
           <p id="orders-empty-copy">Попробуйте выбрать другой тип или изменить поисковый запрос.</p>
           <button class="button button--secondary" type="button" id="reset-orders-filters">Сбросить фильтры</button>
+        </div>
+      </section>
+
+      <section class="view" id="view-banquets" aria-labelledby="page-title" hidden>
+        <div class="stats-grid" id="banquet-stats"></div>
+        <div class="results-line">
+          <p id="banquet-results-count" aria-live="polite"></p>
+          <span class="results-hint">Заявки из банкетного раздела клиентского приложения</span>
+        </div>
+        <div class="banquet-request-list" id="banquet-request-list"></div>
+        <div class="panel empty-state" id="banquet-empty" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-empty"></use></svg>
+          <h2>Банкетов пока нет</h2>
+          <p>Новые заявки на банкеты появятся здесь автоматически.</p>
         </div>
       </section>
 

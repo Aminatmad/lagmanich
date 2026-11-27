@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <radialGradient id="bg"><stop stop-color="#4a3726"/><stop offset="1" stop-color="#1d1711"/></radialGradient>
+    <radialGradient id="bowl"><stop stop-color="#40362c"/><stop offset=".76" stop-color="#211d18"/><stop offset=".86" stop-color="#0f0e0c"/><stop offset="1" stop-color="#3a2b1e"/></radialGradient>
+    <radialGradient id="broth"><stop stop-color="#d99b43"/><stop offset=".68" stop-color="#a95f24"/><stop offset="1" stop-color="#743c18"/></radialGradient>
+    <linearGradient id="meat"><stop stop-color="#a56639"/><stop offset=".5" stop-color="#6f381f"/><stop offset="1" stop-color="#402317"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000" flood-opacity=".5"/></filter>
+    <filter id="grain"><feTurbulence baseFrequency=".8" numOctaves="2" seed="3"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".08"/></feComponentTransfer><feBlend in="SourceGraphic" mode="soft-light"/></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <g opacity=".2" stroke="#b08a58" fill="none"><path d="M0 85Q200 20 400 90T800 70"/><path d="M0 470Q220 410 430 480T800 440"/><path d="M0 520Q240 455 440 525T800 500"/></g>
+  <circle cx="400" cy="300" r="245" fill="url(#bowl)" filter="url(#shadow)"/>
+  <circle cx="400" cy="300" r="204" fill="#c88c42" opacity=".35"/>
+  <circle cx="400" cy="300" r="192" fill="url(#broth)"/>
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#f0d08a" stroke-width="11" opacity=".95"><path d="M244 278c57-78 132-61 168 10s95 80 147 16"/><path d="M237 319c68-69 141-40 177 26s84 57 144 1"/><path d="M264 360c55-55 119-31 153 18s82 42 125-4"/><path d="M292 237c41-48 95-37 128 7s72 44 116 11"/></g>
+    <g stroke="#b97a31" stroke-width="3" opacity=".8"><path d="M244 278c57-78 132-61 168 10s95 80 147 16"/><path d="M237 319c68-69 141-40 177 26s84 57 144 1"/><path d="M264 360c55-55 119-31 153 18s82 42 125-4"/></g>
+  </g>
+  <g fill="url(#meat)" stroke="#452518" stroke-width="3"><rect x="298" y="225" width="64" height="44" rx="14" transform="rotate(-18 330 247)"/><rect x="430" y="276" width="72" height="48" rx="15" transform="rotate(21 466 300)"/><rect x="345" y="358" width="61" height="42" rx="13" transform="rotate(12 375 379)"/></g>
+  <g fill="none" stroke="#e58a2b" stroke-width="10" stroke-linecap="round"><path d="M275 294l45 18"/><path d="M407 209l28 42"/><path d="M466 374l35-20"/><path d="M322 397l26-17"/></g>
+  <g fill="#4f7d32"><ellipse cx="330" cy="305" rx="18" ry="8" transform="rotate(35 330 305)"/><ellipse cx="493" cy="246" rx="20" ry="9" transform="rotate(-28 493 246)"/><ellipse cx="402" cy="342" rx="19" ry="8" transform="rotate(18 402 342)"/><ellipse cx="277" cy="363" rx="16" ry="7" transform="rotate(-20 277 363)"/><ellipse cx="460" cy="411" rx="18" ry="8" transform="rotate(32 460 411)"/></g>
+  <g fill="#e9dcae"><circle cx="371" cy="263" r="4"/><circle cx="415" cy="399" r="4"/><circle cx="512" cy="318" r="4"/><circle cx="290" cy="247" r="3"/></g>
+  <rect width="800" height="600" filter="url(#grain)" opacity=".35"/>
+</svg>

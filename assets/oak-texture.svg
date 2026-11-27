@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eddbb9"/>
+      <stop offset=".38" stop-color="#dfc498"/>
+      <stop offset=".72" stop-color="#d4b17b"/>
+      <stop offset="1" stop-color="#e5cca1"/>
+    </linearGradient>
+    <linearGradient id="knot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b48952" stop-opacity=".1"/>
+      <stop offset=".42" stop-color="#8a6035" stop-opacity=".5"/>
+      <stop offset=".6" stop-color="#6f4827" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#b48952" stop-opacity=".08"/>
+    </linearGradient>
+    <radialGradient id="knotShade">
+      <stop offset="0" stop-color="#583b22" stop-opacity=".5"/>
+      <stop offset=".22" stop-color="#8b6238" stop-opacity=".35"/>
+      <stop offset=".56" stop-color="#b58b56" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#a77c48" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="woodNoise" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.002 0.055" numOctaves="4" seed="17" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 .42  0 0 0 0 .28  0 0 0 0 .13  0 0 0 .24 0"/>
+      <feBlend in="SourceGraphic" mode="multiply"/>
+    </filter>
+    <filter id="fineNoise" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".055"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="multiply"/>
+    </filter>
+    <pattern id="grain" width="1600" height="1100" patternUnits="userSpaceOnUse">
+      <path d="M-100 88 C180 22 340 165 600 91 S1010 23 1250 96 S1510 153 1710 66" fill="none" stroke="#8b623d" stroke-opacity=".18" stroke-width="2"/>
+      <path d="M-100 103 C210 44 355 180 615 106 S1030 39 1260 111 S1535 171 1710 82" fill="none" stroke="#fff0d5" stroke-opacity=".33" stroke-width="3"/>
+      <path d="M-100 242 C130 161 392 284 650 223 S1050 156 1310 236 S1540 287 1710 219" fill="none" stroke="#91663d" stroke-opacity=".13" stroke-width="2"/>
+      <path d="M-100 258 C160 181 400 299 666 239 S1064 174 1320 252 S1555 303 1710 235" fill="none" stroke="#fff0d5" stroke-opacity=".25" stroke-width="2"/>
+      <path d="M-100 421 C120 368 345 475 624 409 S1030 341 1298 429 S1550 480 1710 395" fill="none" stroke="#8d6239" stroke-opacity=".19" stroke-width="2.5"/>
+      <path d="M-100 438 C145 388 360 491 640 426 S1045 358 1310 446 S1565 497 1710 412" fill="none" stroke="#f9e7c7" stroke-opacity=".36" stroke-width="3"/>
+      <path d="M-100 598 C146 521 358 654 642 578 S1050 511 1314 609 S1550 662 1710 566" fill="none" stroke="#8a5e35" stroke-opacity=".14" stroke-width="2"/>
+      <path d="M-100 614 C160 539 373 671 656 595 S1065 529 1330 626 S1565 679 1710 583" fill="none" stroke="#fff0d5" stroke-opacity=".28" stroke-width="3"/>
+      <path d="M-100 786 C120 698 375 832 650 755 S1058 679 1312 783 S1570 839 1710 741" fill="none" stroke="#8a5e35" stroke-opacity=".18" stroke-width="2.5"/>
+      <path d="M-100 802 C150 717 394 847 666 771 S1072 697 1328 800 S1584 855 1710 758" fill="none" stroke="#fff0d5" stroke-opacity=".3" stroke-width="3"/>
+      <path d="M-100 958 C140 881 390 1003 662 927 S1064 849 1328 954 S1580 1010 1710 913" fill="none" stroke="#8d6239" stroke-opacity=".17" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1100" fill="url(#base)"/>
+  <rect width="1600" height="1100" fill="url(#grain)" filter="url(#woodNoise)"/>
+  <g transform="translate(1290 238) rotate(-8)">
+    <ellipse rx="126" ry="64" fill="url(#knotShade)"/>
+    <ellipse rx="79" ry="35" fill="url(#knot)" transform="rotate(7)"/>
+    <ellipse rx="57" ry="24" fill="none" stroke="#6f4827" stroke-opacity=".54" stroke-width="4"/>
+    <ellipse rx="34" ry="14" fill="none" stroke="#76502e" stroke-opacity=".54" stroke-width="3"/>
+    <ellipse rx="14" ry="7" fill="#694726" fill-opacity=".58"/>
+    <path d="M-145 12 C-80 -48 -28 31 55 8 S116 -24 161 -5" fill="none" stroke="#8b623d" stroke-opacity=".26" stroke-width="3"/>
+    <path d="M-139 22 C-68 -29 -21 42 60 18 S124 -12 167 7" fill="none" stroke="#fff0d5" stroke-opacity=".38" stroke-width="4"/>
+  </g>
+  <g transform="translate(280 795) rotate(12)">
+    <ellipse rx="162" ry="74" fill="url(#knotShade)"/>
+    <ellipse rx="102" ry="42" fill="url(#knot)" transform="rotate(-5)"/>
+    <ellipse rx="73" ry="29" fill="none" stroke="#6f4827" stroke-opacity=".48" stroke-width="4"/>
+    <ellipse rx="44" ry="17" fill="none" stroke="#76502e" stroke-opacity=".5" stroke-width="3"/>
+    <ellipse rx="18" ry="8" fill="#694726" fill-opacity=".55"/>
+    <path d="M-187 4 C-108 -68 -37 35 67 8 S137 -35 198 -12" fill="none" stroke="#8b623d" stroke-opacity=".28" stroke-width="3"/>
+    <path d="M-181 15 C-96 -47 -28 48 74 19 S145 -23 202 2" fill="none" stroke="#fff0d5" stroke-opacity=".42" stroke-width="4"/>
+  </g>
+  <g transform="translate(1055 742) scale(.52) rotate(-4)">
+    <ellipse rx="150" ry="68" fill="url(#knotShade)"/>
+    <ellipse rx="91" ry="37" fill="url(#knot)"/>
+    <ellipse rx="65" ry="26" fill="none" stroke="#6f4827" stroke-opacity=".45" stroke-width="5"/>
+    <ellipse rx="37" ry="14" fill="none" stroke="#76502e" stroke-opacity=".5" stroke-width="4"/>
+    <ellipse rx="14" ry="6" fill="#694726" fill-opacity=".55"/>
+  </g>
+  <rect width="1600" height="1100" filter="url(#fineNoise)" opacity=".55"/>
+</svg>

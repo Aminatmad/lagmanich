@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <radialGradient id="bg"><stop stop-color="#48523a"/><stop offset="1" stop-color="#1b2117"/></radialGradient>
+    <radialGradient id="bowl"><stop stop-color="#eee1c4"/><stop offset=".76" stop-color="#b7a788"/><stop offset=".9" stop-color="#5f5746"/><stop offset="1" stop-color="#29281f"/></radialGradient>
+    <radialGradient id="green"><stop stop-color="#87a847"/><stop offset="1" stop-color="#355522"/></radialGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000" flood-opacity=".5"/></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="300" r="250" fill="url(#bowl)" filter="url(#shadow)"/>
+  <circle cx="400" cy="300" r="211" fill="#5a6639"/>
+  <g fill="url(#green)" stroke="#29441c" stroke-width="3">
+    <ellipse cx="286" cy="248" rx="78" ry="43" transform="rotate(-30 286 248)"/><ellipse cx="355" cy="197" rx="70" ry="39" transform="rotate(12 355 197)"/><ellipse cx="470" cy="208" rx="76" ry="42" transform="rotate(-18 470 208)"/><ellipse cx="543" cy="277" rx="72" ry="40" transform="rotate(24 543 277)"/><ellipse cx="514" cy="387" rx="80" ry="44" transform="rotate(-20 514 387)"/><ellipse cx="382" cy="417" rx="75" ry="40" transform="rotate(14 382 417)"/><ellipse cx="273" cy="365" rx="77" ry="42" transform="rotate(-15 273 365)"/><ellipse cx="401" cy="301" rx="82" ry="48"/>
+  </g>
+  <g fill="#cf4934" stroke="#8e2c20" stroke-width="3"><circle cx="327" cy="264" r="38"/><circle cx="466" cy="337" r="40"/><circle cx="441" cy="210" r="30"/><circle cx="297" cy="400" r="29"/></g>
+  <g fill="#f4e5bc"><circle cx="327" cy="264" r="13"/><circle cx="466" cy="337" r="14"/><circle cx="441" cy="210" r="10"/></g>
+  <g fill="#a9c96e"><path d="M245 297l58-18 18 36-60 22z"/><path d="M486 253l52 15-9 41-54-16z"/><path d="M382 355l57 14-13 40-55-15z"/></g>
+  <g fill="#f1e8d1"><rect x="372" y="224" width="44" height="35" rx="8" transform="rotate(18 394 241)"/><rect x="487" y="384" width="42" height="33" rx="8" transform="rotate(-12 508 400)"/><rect x="286" y="316" width="40" height="31" rx="7" transform="rotate(30 306 331)"/></g>
+  <g fill="#d9b85d"><circle cx="400" cy="300" r="7"/><circle cx="363" cy="342" r="6"/><circle cx="446" cy="285" r="6"/></g>
+</svg>

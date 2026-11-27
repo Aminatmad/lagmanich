@@ -21,6 +21,7 @@
     adminSwitch: $('admin-switch'),
     accessNotice: $('access-notice'),
     navOrdersCount: $('nav-orders-count'),
+    navBanquetsCount: $('nav-banquets-count'),
     stockStats: $('stock-stats'),
     stockSearch: $('stock-search'),
     stockGrid: $('stock-grid'),
@@ -41,6 +42,11 @@
     ordersEmpty: $('orders-empty'),
     ordersEmptyCopy: $('orders-empty-copy'),
     ordersResultsCount: $('orders-results-count'),
+    refreshOrders: $('refresh-orders'),
+    banquetStats: $('banquet-stats'),
+    banquetRequestList: $('banquet-request-list'),
+    banquetEmpty: $('banquet-empty'),
+    banquetResultsCount: $('banquet-results-count'),
     adminsStats: $('admins-stats'),
     adminList: $('admin-list'),
     addAdminForm: $('add-admin-form'),
@@ -73,6 +79,10 @@
       title: 'Заказы гостей',
       description: 'Следите за текущими заказами и предзаказами в реальном времени.'
     },
+    banquets: {
+      title: 'Банкеты',
+      description: 'Заявки на банкеты с меню, порциями, гостями и длительностью.'
+    },
     admins: {
       title: 'Администраторы',
       description: 'Управляйте составом команды, ролями и доступом к панели.'
@@ -84,6 +94,12 @@
     cooking: { label: 'Готовится', next: 'ready', action: 'Отметить готовым' },
     ready: { label: 'Готов', next: 'done', action: 'Завершить заказ' },
     done: { label: 'Выдан', next: null, action: '' }
+  };
+
+  const BANQUET_STATUS = {
+    new: { label: 'Новая', next: 'confirmed', action: 'Подтвердить' },
+    confirmed: { label: 'Подтверждена', next: 'done', action: 'Завершить' },
+    done: { label: 'Завершена', next: null, action: '' }
   };
 
   const BUFFET_IDS = new Set(Data.buffetDishes.map((dish) => dish.id));
@@ -99,6 +115,7 @@
   let overrideDraft = { breakfast: [], lunch: [] };
 
   let state = Store.loadState();
+  let lastStateSignature = JSON.stringify(state);
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -264,6 +281,9 @@
     const activeOrders = state.orders.filter((order) => order.status !== 'done').length;
     dom.navOrdersCount.textContent = String(activeOrders);
     dom.navOrdersCount.hidden = activeOrders === 0;
+    const newBanquets = (state.banquetRequests || []).filter((request) => request.status !== 'done').length;
+    dom.navBanquetsCount.textContent = String(newBanquets);
+    dom.navBanquetsCount.hidden = newBanquets === 0;
   }
 
   function renderViewState() {
@@ -333,7 +353,6 @@
         <article class="dish-card ${isAvailable ? '' : 'is-unavailable'}">
           ${dishPhoto(dish)}
           ${badge ? `<span class="stock-badge ${isAvailable ? '' : 'stock-badge--out'}">${escapeHtml(badge)}</span>` : ''}
-          <span class="dish-category">${escapeHtml(categoryName(dish))}</span>
           <div class="dish-body">
             <div class="dish-title-row">
               <h3>${escapeHtml(dish.name)}</h3>
@@ -346,7 +365,7 @@
                 <small>${isAvailable ? 'Доступно для заказа' : 'Скрыто из меню'}</small>
               </span>
               <button class="switch" type="button" role="switch" aria-checked="${isAvailable}" aria-label="${escapeHtml(`${isAvailable ? 'Отметить как закончившееся' : 'Вернуть в наличие'}: ${dish.name}`)}" data-stock-id="${escapeHtml(dish.id)}">
-                <span></span>
+                <span class="switch-track"><span class="switch-knob"></span></span>
               </button>
             </div>
           </div>
@@ -411,7 +430,7 @@
             <option value="">Добавить блюдо…</option>
             ${available.map((dish) => `<option value="${escapeHtml(dish.id)}">${escapeHtml(dish.name)} · ${escapeHtml(money(dish.price))}</option>`).join('')}
           </select>
-          <button class="slot-add-button" type="button" data-slot-action="add" ${available.length ? '' : 'disabled'}>${icon('i-plus')}<span>Добавить</span></button>
+          <button class="slot-add-button" type="button" data-slot-action="add" ${available.length ? '' : 'disabled'}>${icon('i-plus')}<span>Добавить блюдо</span></button>
         </div>
       </div>`;
   }
@@ -441,29 +460,50 @@
     dom.removeOverride.disabled = !overrideDraft.breakfast.length && !overrideDraft.lunch.length;
   }
 
-  function handleSlotAction(event) {
-    const editor = event.target.closest('[data-slot-scope]');
-    if (!editor) return;
-    const action = event.target.closest('[data-slot-action]');
-    if (!action) return;
+  function updateSlot(editor, action, dishId) {
     const scope = editor.dataset.slotScope;
     const slot = editor.dataset.slot;
     const dayIndex = Number(editor.dataset.day);
     const target = scope === 'week' ? weeklyDraft[dayIndex] : overrideDraft;
-    if (!target || !target[slot]) return;
+    if (!target || !target[slot]) return false;
 
-    if (action.dataset.slotAction === 'remove') {
-      target[slot] = target[slot].filter((id) => id !== action.dataset.dishId);
+    if (action === 'remove') {
+      target[slot] = target[slot].filter((id) => id !== dishId);
     }
-    if (action.dataset.slotAction === 'add') {
-      const picker = editor.querySelector('[data-slot-picker]');
-      const id = picker.value;
-      if (id && Data.buffetDishes.some((dish) => dish.id === id) && !target[slot].includes(id)) {
-        target[slot].push(id);
+    if (action === 'add') {
+      if (dishId && Data.buffetDishes.some((dish) => dish.id === dishId) && !target[slot].includes(dishId)) {
+        target[slot].push(dishId);
+      } else if (!dishId) {
+        showToast('Сначала выберите блюдо в списке.', 'info');
+        return false;
       }
     }
-    if (scope === 'week') renderWeekEditor();
+    return true;
+  }
+
+  function repaintSlot(editor) {
+    const scrollY = window.scrollY;
+    if (editor.dataset.slotScope === 'week') renderWeekEditor();
     else renderOverrideFields(false);
+    window.scrollTo({ top: scrollY, behavior: 'instant' });
+  }
+
+  function handleSlotAction(event) {
+    const action = event.target.closest('[data-slot-action]');
+    if (!action) return;
+    const editor = action.closest('[data-slot-scope]');
+    if (!editor) return;
+    const dishId = action.dataset.slotAction === 'add'
+      ? editor.querySelector('[data-slot-picker]').value
+      : action.dataset.dishId;
+    if (updateSlot(editor, action.dataset.slotAction, dishId)) repaintSlot(editor);
+  }
+
+  function handleSlotChange(event) {
+    const picker = event.target.closest('[data-slot-picker]');
+    if (!picker || !picker.value) return;
+    const editor = picker.closest('[data-slot-scope]');
+    if (editor && updateSlot(editor, 'add', picker.value)) repaintSlot(editor);
   }
 
   function renderWeekSummary() {
@@ -704,6 +744,60 @@
     }).join('');
   }
 
+  function renderBanquets() {
+    const requests = (state.banquetRequests || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.time || '').localeCompare(String(b.time || '')));
+    const active = requests.filter((request) => request.status !== 'done').length;
+    const guests = requests.reduce((sum, request) => sum + Number(request.guests || 0), 0);
+    dom.banquetStats.innerHTML = statsMarkup([
+      { icon: 'i-calendar', value: requests.length, label: 'заявок на банкеты' },
+      { icon: 'i-clock', value: active, label: 'требуют обработки' },
+      { icon: 'i-admins', value: guests, label: 'гостей всего' }
+    ]);
+    dom.banquetResultsCount.textContent = `Показано ${requests.length} ${plural(requests.length, ['заявка', 'заявки', 'заявок'])}`;
+    dom.banquetRequestList.hidden = requests.length === 0;
+    dom.banquetEmpty.hidden = requests.length !== 0;
+    dom.banquetRequestList.innerHTML = requests.map((request) => {
+      const status = BANQUET_STATUS[request.status] || BANQUET_STATUS.new;
+      const items = Array.isArray(request.items) ? request.items : [];
+      return `
+        <article class="banquet-request-card">
+          <header class="banquet-request-header">
+            <div><span class="order-id">${escapeHtml(request.id)}</span><span class="order-time">${icon('i-calendar')}${escapeHtml(formatDate(request.date, { day: 'numeric', month: 'long' }))} · ${escapeHtml(request.time || '—')}</span></div>
+            <span class="status-badge status-badge--${escapeHtml(request.status)}">${escapeHtml(status.label)}</span>
+          </header>
+          <div class="banquet-request-body">
+            <div class="order-customer"><h3>${escapeHtml(request.customer || 'Гость')}</h3><a class="order-phone" href="tel:${escapeHtml(String(request.phone || '').replace(/[^\d+]/g, ''))}">${icon('i-phone')}${escapeHtml(request.phone || 'Телефон не указан')}</a></div>
+            <div class="banquet-request-meta"><span><strong>${Number(request.guests || 0)}</strong> гостей</span><span><strong>${Number(request.durationHours || 0)}</strong> ч. бронирования</span></div>
+          </div>
+          <div class="order-items-wrap">
+            <p class="order-items-title">Меню и порции</p>
+            <ul class="order-items">
+              ${items.map((item) => {
+                const dish = dishById(item.id);
+                const itemTotal = Number(item.price || 0) * Number(item.qty || 0);
+                return `<li class="order-item">${dish ? dishPhoto(dish, 'order-item-photo') : '<span class="order-item-photo"></span>'}<span class="order-item-name">${escapeHtml(dish ? dish.name : item.name || item.id)}</span><span class="order-item-qty">${Number(item.qty || 0)} порц. × ${escapeHtml(money(itemTotal))}</span></li>`;
+              }).join('') || '<li class="order-item-name">Состав меню не указан</li>'}
+            </ul>
+            ${request.comment ? `<p class="banquet-comment">${escapeHtml(request.comment)}</p>` : ''}
+          </div>
+          <footer class="order-card-footer">
+            <div class="order-total"><span>Итого</span><strong>${escapeHtml(money(request.total || items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0)))}</strong></div>
+            ${status.next ? `<button class="button button--primary order-action" type="button" data-banquet-action="advance" data-banquet-id="${escapeHtml(request.id)}" data-next-status="${status.next}">${escapeHtml(status.action)}</button>` : `<span class="done-note">${icon('i-check')}Заявка завершена</span>`}
+          </footer>
+        </article>`;
+    }).join('');
+  }
+
+  function advanceBanquet(id, nextStatus) {
+    const request = (state.banquetRequests || []).find((item) => item.id === id);
+    if (!request || !BANQUET_STATUS[request.status] || BANQUET_STATUS[request.status].next !== nextStatus || !BANQUET_STATUS[nextStatus]) {
+      showToast('Эта заявка уже обновлена в другой вкладке.', 'info');
+      return;
+    }
+    const banquetRequests = state.banquetRequests.map((item) => item.id === id ? { ...item, status: nextStatus } : item);
+    persist({ ...state, banquetRequests }, `${id}: банкет отмечен как «${BANQUET_STATUS[nextStatus].label}».`);
+  }
+
   function advanceOrder(id, nextStatus) {
     const order = state.orders.find((item) => item.id === id);
     if (!order || !STATUS[order.status] || STATUS[order.status].next !== nextStatus || !STATUS[nextStatus]) {
@@ -861,12 +955,36 @@
     dom.currentTime.textContent = `${Store.pad(now.getHours())}:${Store.pad(now.getMinutes())} · локальное время`;
   }
 
+  function syncState(showFeedback) {
+    const nextState = Store.loadState();
+    const signature = JSON.stringify(nextState);
+    if (signature === lastStateSignature) {
+      if (showFeedback) showToast('Данные уже актуальны.', 'info');
+      return;
+    }
+    const previousOrderCount = state.orders.length;
+    const previousBanquetCount = (state.banquetRequests || []).length;
+    const scrollY = window.scrollY;
+    state = nextState;
+    lastStateSignature = signature;
+    renderAll();
+    window.scrollTo({ top: scrollY, behavior: 'instant' });
+    if (state.orders.length > previousOrderCount) {
+      showToast(`Новых заказов: ${state.orders.length - previousOrderCount}.`, 'success');
+    } else if ((state.banquetRequests || []).length > previousBanquetCount) {
+      showToast(`Новых банкетных заявок: ${(state.banquetRequests || []).length - previousBanquetCount}.`, 'success');
+    } else if (showFeedback) {
+      showToast('Данные обновлены.', 'success');
+    }
+  }
+
   function renderAll() {
     renderIdentity();
     renderViewState();
     renderStock();
     renderBuffet();
     renderOrders();
+    renderBanquets();
     renderAdmins();
     updateClock();
   }
@@ -916,9 +1034,15 @@
     dom.weeklyForm.addEventListener('submit', saveWeeklyMenu);
     dom.overrideForm.addEventListener('submit', saveOverride);
     dom.removeOverride.addEventListener('click', removeOverride);
-    dom.overrideDate.addEventListener('change', () => renderOverrideFields(true));
-    dom.weekEditor.addEventListener('click', handleSlotAction);
-    dom.overrideFields.addEventListener('click', handleSlotAction);
+    dom.overrideDate.addEventListener('change', () => {
+      const scrollY = window.scrollY;
+      renderOverrideFields(true);
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
+    });
+    document.addEventListener('click', handleSlotAction);
+    document.addEventListener('change', handleSlotChange);
+
+    dom.refreshOrders.addEventListener('click', () => syncState(true));
 
     document.querySelectorAll('[data-order-filter]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -940,6 +1064,11 @@
     dom.ordersGroups.addEventListener('click', (event) => {
       const button = event.target.closest('[data-order-action="advance"]');
       if (button) advanceOrder(button.dataset.orderId, button.dataset.nextStatus);
+    });
+
+    dom.banquetRequestList.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-banquet-action="advance"]');
+      if (button) advanceBanquet(button.dataset.banquetId, button.dataset.nextStatus);
     });
 
     $('reset-orders-filters').addEventListener('click', () => {
@@ -975,9 +1104,14 @@
 
   bindEvents();
   renderAll();
-  Store.subscribe(() => {
-    state = Store.loadState();
-    renderAll();
+  lastStateSignature = JSON.stringify(state);
+  Store.subscribe(() => syncState(false));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncState(false);
   });
+  window.addEventListener('focus', () => syncState(false));
+  window.setInterval(() => {
+    if (!document.hidden) syncState(false);
+  }, 3000);
   window.setInterval(updateClock, 30000);
 })();
