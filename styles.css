@@ -545,10 +545,10 @@ h3 { font-weight: 700; }
 
 @media (max-width: 520px) {
   html, body { max-width: 100%; overflow-x: hidden; }
-  #banquet-form { max-width: 100%; padding: 12px; overflow: hidden; }
+  #banquet-form { max-width: 100%; padding: 12px; overflow: visible; }
   #banquet-form .form-grid,
   #banquet-form .form-field { width: 100%; max-width: 100%; min-width: 0; }
-  #banquet-form .form-field { overflow: hidden; }
+  #banquet-form .form-field { overflow: visible; }
   #banquet-form .form-grid { grid-template-columns: minmax(0, 1fr); }
   #banquet-form .form-field.full { grid-column: auto; }
   .form-field input,
