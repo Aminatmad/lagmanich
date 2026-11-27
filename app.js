@@ -17,9 +17,11 @@
   let orderDetailId = null;
   let suppressStockToast = false;
   let lastStockSignature = stockSignature(state);
-  let banquetQuantities = {};
+  let banquetQuantities = { ...(state.banquetCart || {}) };
   let banquetActiveFilter = 'all';
   let editingCartKey = null;
+  let editingMenuDishId = null;
+  let editingBanquetDishId = null;
   let menuScrollHandler = null;
   let filterScrollLockUntil = 0;
 
@@ -177,6 +179,7 @@
     else removeMenuScrollSpy();
     const titles = { menu: 'Меню', gastro: 'Гастро-буфет', banquet: 'Банкет', cart: 'Корзина', profile: 'Профиль' };
     document.title = `${titles[currentPage]} — Лагманыч`;
+    if (currentPage === 'banquet') updateBanquetEstimate();
   }
 
   function setActiveFilter(filterId, scrollChip = false) {
@@ -254,7 +257,7 @@
     const quantityControl = quantity > 0 ? `
       <div class="card-stepper" aria-label="Количество ${esc(dish.name)}">
         <button type="button" data-action="card-qty" data-id="${esc(dish.id)}" data-delta="-1" aria-label="Убрать одну порцию">${icon('minus')}</button>
-        <span>${quantity}</span>
+        ${editingMenuDishId === dish.id ? `<input class="card-qty-input" type="number" min="1" max="99" inputmode="numeric" value="${quantity}" data-menu-dish-qty-input data-id="${esc(dish.id)}" aria-label="Количество ${esc(dish.name)}">` : `<button class="card-qty-value" type="button" data-action="edit-menu-qty" data-id="${esc(dish.id)}" aria-label="Ввести количество ${esc(dish.name)}">${quantity}</button>`}
         <button type="button" data-action="card-qty" data-id="${esc(dish.id)}" data-delta="1" aria-label="Добавить ещё одну порцию" ${available ? '' : 'disabled'}>${icon('plus')}</button>
       </div>` : `
       <button class="add-button" type="button" data-action="add-dish" data-id="${esc(dish.id)}" aria-label="${available ? `Добавить ${esc(dish.name)} в корзину` : `${esc(dish.name)} закончилось`}" ${available ? '' : 'disabled'}>${icon('plus')}</button>`;
@@ -606,7 +609,7 @@
     const quantityControl = quantity > 0 ? `
       <div class="card-stepper" aria-label="Порции ${esc(dish.name)}">
         <button type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="-1" aria-label="Уменьшить количество порций">${icon('minus')}</button>
-        <span>${quantity}</span>
+        ${editingBanquetDishId === dish.id ? `<input class="card-qty-input" type="number" min="1" max="99" inputmode="numeric" value="${quantity}" data-banquet-dish-qty-input data-id="${esc(dish.id)}" aria-label="Количество порций ${esc(dish.name)}">` : `<button class="card-qty-value" type="button" data-action="edit-banquet-qty" data-id="${esc(dish.id)}" aria-label="Ввести количество порций ${esc(dish.name)}">${quantity}</button>`}
         <button type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="1" aria-label="Добавить порции">${icon('plus')}</button>
       </div>` : `
       <button class="add-button" type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="1" aria-label="Добавить порции ${esc(dish.name)}">${icon('plus')}</button>`;
@@ -623,6 +626,39 @@
           </div>
         </div>
       </article>`;
+  }
+
+  function renderBanquetCart() {
+    const entries = Object.entries(banquetQuantities)
+      .map(([id, qty]) => ({ dish: D.banquetDishes.find((item) => item.id === id), qty }))
+      .filter((entry) => entry.dish && entry.qty > 0);
+    if (!entries.length) {
+      return `
+        <section class="banquet-cart wood-card is-empty" id="banquet-cart">
+          <div class="banquet-cart-heading"><span class="prep-icon">${icon('bag')}</span><div><h2>Корзина банкета</h2><p>Выберите блюда и порции в меню ниже</p></div></div>
+        </section>`;
+    }
+    const total = entries.reduce((sum, entry) => sum + entry.dish.price * entry.qty, 0);
+    const portions = entries.reduce((sum, entry) => sum + entry.qty, 0);
+    return `
+      <section class="banquet-cart wood-card" id="banquet-cart">
+        <div class="banquet-cart-heading"><span class="prep-icon">${icon('bag')}</span><div><h2>Корзина банкета</h2><p>${portions} ${plural(portions, ['порция', 'порции', 'порций'])} · ${entries.length} ${plural(entries.length, ['блюдо', 'блюда', 'блюд'])}</p></div><strong class="price">${S.money(total)}</strong></div>
+        <div class="banquet-cart-list">
+          ${entries.map(({ dish, qty }) => `
+            <article class="banquet-cart-item">
+              ${foodImage(dish, 'banquet-cart-photo')}
+              <div class="banquet-cart-item-copy"><h3>${esc(dish.name)}</h3><small>${S.money(dish.price)} за порцию</small>
+                <div class="qty-control">
+                  <button type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="-1" aria-label="Уменьшить количество порций">${icon('minus')}</button>
+                  ${editingBanquetDishId === dish.id ? `<input class="qty-input" type="number" min="1" max="99" inputmode="numeric" value="${qty}" data-banquet-qty-input data-id="${esc(dish.id)}" aria-label="Количество порций ${esc(dish.name)}">` : `<button class="qty-value" type="button" data-action="edit-banquet-qty" data-id="${esc(dish.id)}" aria-label="Ввести количество порций">${qty}</button>`}
+                  <button type="button" data-action="banquet-qty" data-id="${esc(dish.id)}" data-delta="1" aria-label="Добавить порции">${icon('plus')}</button>
+                </div>
+              </div>
+              <div class="banquet-cart-item-end"><span class="price">${S.money(dish.price * qty)}</span><button class="remove-button" type="button" data-action="banquet-cart-remove" data-id="${esc(dish.id)}" aria-label="Удалить ${esc(dish.name)}">${icon('trash')}</button></div>
+            </article>`).join('')}
+        </div>
+        <button class="primary-button full-width" type="button" data-action="scroll-banquet-form" style="margin-top:13px">К оформлению заявки ${icon('arrow-right')}</button>
+      </section>`;
   }
 
   function renderBanquet() {
@@ -666,6 +702,7 @@
         <button class="primary-button full-width" type="submit" style="margin-top:17px">Отправить заявку ${icon('arrow-right')}</button>
         <p class="form-note">Отправка заявки не обязывает к оплате. Стоимость и меню подтвердит администратор.</p>
       </form>
+      ${renderBanquetCart()}
       <div class="banquet-menu-heading"><div class="eyebrow">Меню по порциям</div><h2>Банкетное меню</h2></div>
       <div class="filter-wrap banquet-filter-wrap">
         <div class="filter-rail" role="navigation" aria-label="Категории банкетного меню">
@@ -695,9 +732,11 @@
     const dish = D.banquetDishes.find((item) => item.id === dishId);
     if (!dish) return;
     const next = Math.max(0, (banquetQuantities[dishId] || 0) + delta);
+    editingBanquetDishId = null;
     if (next) banquetQuantities[dishId] = next;
     else delete banquetQuantities[dishId];
-    renderView();
+    state.banquetCart = { ...banquetQuantities };
+    persist(state);
     updateBanquetEstimate();
   }
 
@@ -824,6 +863,7 @@
   function changeMenuDishQty(dishId, delta) {
     const dish = S.getDish(dishId);
     if (!dish) return;
+    editingMenuDishId = null;
     let item = state.cart.find((entry) => entry.id === dishId && entry.source === 'menu');
     if (delta > 0 && !S.isAvailable(state, dishId)) {
       showToast('Это блюдо закончилось', true);
@@ -968,8 +1008,9 @@
     });
     state.profile.name = name;
     state.profile.phone = phone;
-    persist(state);
     banquetQuantities = {};
+    state.banquetCart = {};
+    persist(state);
     successOrderIds = requestId;
     openModal('success');
     renderView();
@@ -1034,6 +1075,30 @@
 
     if (action === 'banquet-qty') {
       changeBanquetQty(button.dataset.id, Number(button.dataset.delta));
+    }
+
+    if (action === 'edit-menu-qty') {
+      editingMenuDishId = button.dataset.id;
+      renderView();
+      const input = Array.from(document.querySelectorAll('[data-menu-dish-qty-input]')).find((field) => field.dataset.id === button.dataset.id);
+      if (input) { input.focus(); input.select(); }
+    }
+
+    if (action === 'edit-banquet-qty') {
+      editingBanquetDishId = button.dataset.id;
+      renderView();
+      const input = Array.from(document.querySelectorAll('[data-banquet-dish-qty-input], [data-banquet-qty-input]')).find((field) => field.dataset.id === button.dataset.id);
+      if (input) { input.focus(); input.select(); }
+    }
+
+    if (action === 'banquet-cart-remove') {
+      delete banquetQuantities[button.dataset.id];
+      state.banquetCart = { ...banquetQuantities };
+      persist(state);
+    }
+
+    if (action === 'scroll-banquet-form') {
+      document.getElementById('banquet-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     if (action === 'add-gastro') handleGastroAdd(button.dataset.id, button.dataset.type, button.dataset.date);
@@ -1160,6 +1225,23 @@
   });
 
   document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-menu-dish-qty-input]')) {
+      const item = state.cart.find((entry) => entry.id === event.target.dataset.id && entry.source === 'menu');
+      if (!item) return;
+      item.qty = Math.min(99, Math.max(1, Number(event.target.value) || 1));
+      editingMenuDishId = null;
+      persist(state);
+      return;
+    }
+    if (event.target.matches('[data-banquet-dish-qty-input], [data-banquet-qty-input]')) {
+      const id = event.target.dataset.id;
+      const quantity = Math.min(99, Math.max(1, Number(event.target.value) || 1));
+      banquetQuantities[id] = quantity;
+      state.banquetCart = { ...banquetQuantities };
+      editingBanquetDishId = null;
+      persist(state);
+      return;
+    }
     if (event.target.id === 'banquet-guests' && Number(event.target.value) > 60) {
       event.target.value = '60';
       showToast('Максимальное количество гостей — 60', true);
@@ -1192,7 +1274,7 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && activeModal) closeModal();
-    if (event.key === 'Enter' && event.target.matches('[data-cart-qty-input]')) {
+    if (event.key === 'Enter' && event.target.matches('[data-cart-qty-input], [data-menu-dish-qty-input], [data-banquet-dish-qty-input], [data-banquet-qty-input]')) {
       event.preventDefault();
       event.target.blur();
     }
@@ -1202,6 +1284,9 @@
     const nextPage = getPageFromHash();
     const changed = nextPage !== currentPage;
     currentPage = nextPage;
+    editingCartKey = null;
+    editingMenuDishId = null;
+    editingBanquetDishId = null;
     closeModal();
     renderView();
     if (currentPage === 'gastro' && !gastroAddressSelected()) {
@@ -1214,6 +1299,7 @@
     const next = S.loadState();
     const stockChanged = stockSignature(next) !== lastStockSignature;
     state = next;
+    banquetQuantities = { ...(state.banquetCart || {}) };
     lastStockSignature = stockSignature(state);
     renderView();
     if (activeModal === 'schedule') {

@@ -93,8 +93,11 @@ h1 { margin-bottom: 4px; font-size: clamp(36px, 10vw, 45px); line-height: .98; f
 h2 { margin-bottom: 2px; font-size: 30px; line-height: 1.05; font-weight: 600; }
 h3 { font-weight: 700; }
 .page-subtitle { margin-bottom: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-.gastro-hero { overflow: hidden; margin-bottom: 9px; padding: 0; background: var(--black); border-color: var(--gold); }
-.gastro-hero img { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; }
+.gastro-hero { position: relative; overflow: visible; margin: 4px 0 12px; padding: 14px 0; background: transparent; border: 0; box-shadow: none; }
+.gastro-hero.wood-card { background: transparent; border: 0; box-shadow: none; }
+.gastro-hero::before { content: ""; position: absolute; top: 50%; right: 0; left: 0; z-index: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(215, 174, 99, .7) 18%, rgba(215, 174, 99, .7) 82%, transparent); }
+.gastro-hero::after { content: ""; position: absolute; top: calc(50% - 3px); left: 50%; z-index: 0; width: 7px; height: 7px; background: var(--gold); border: 1px solid var(--black); transform: translateX(-50%) rotate(45deg); }
+.gastro-hero img { position: relative; z-index: 1; width: 94%; max-width: 560px; height: auto; margin: 0 auto; aspect-ratio: auto; object-fit: contain; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .42)); }
 .gastro-address { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0 0 17px; color: var(--gold-light); font-size: 11px; font-weight: 700; }
 .gastro-address .icon { width: 16px; height: 16px; color: var(--gold); }
 .gastro-locked { padding: 28px 20px; text-align: center; }
@@ -226,7 +229,12 @@ h3 { font-weight: 700; }
 .card-stepper button { width: 31px; height: 35px; display: grid; place-items: center; color: var(--gold-light); background: transparent; border: 0; }
 .card-stepper button .icon { width: 14px; height: 14px; stroke-width: 2; }
 .card-stepper button:disabled { color: #766b5b; }
-.card-stepper span { min-width: 22px; color: var(--gold-light); font-size: 11px; font-weight: 800; text-align: center; }
+.card-stepper span,
+.card-qty-value { min-width: 25px; color: var(--gold-light); font-size: 11px; font-weight: 800; text-align: center; }
+.card-qty-value { height: 35px; background: transparent; border: 0; }
+.card-qty-input { width: 39px; height: 29px; padding: 0 3px; color: var(--black); background: var(--gold); border: 0; border-radius: 5px; outline: none; font-size: 16px; font-weight: 800; text-align: center; -moz-appearance: textfield; }
+.card-qty-input::-webkit-outer-spin-button,
+.card-qty-input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
 .photo-badge { position: absolute; top: 9px; left: 9px; z-index: 2; padding: 5px 7px; color: var(--gold); background: var(--black); border: 1px solid rgba(200, 163, 95, .65); border-radius: 5px; font-size: 7.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
 .out-badge { position: absolute; z-index: 3; top: 50%; left: 50%; width: max-content; max-width: 92%; transform: translate(-50%, -50%) rotate(-3deg); padding: 8px 10px; color: var(--gold); background: var(--black); border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 5px 16px rgba(0, 0, 0, .35); font-size: 10px; font-weight: 800; letter-spacing: .3px; text-align: center; text-transform: uppercase; }
 .dish-card.is-out { border-color: rgba(71, 61, 50, .35); box-shadow: none; }
@@ -374,6 +382,21 @@ h3 { font-weight: 700; }
 .summary-row strong { color: var(--text); }
 .summary-detail { max-width: 68%; text-align: right; line-height: 1.4; }
 .banquet-menu-heading { margin: 29px 2px 4px; scroll-margin-top: 145px; }
+.banquet-cart { margin: 17px 0; padding: 15px; }
+.banquet-cart-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 13px; }
+.banquet-cart-heading > div { min-width: 0; flex: 1; }
+.banquet-cart-heading h2 { margin-bottom: 2px; color: var(--black); font-size: 26px; }
+.banquet-cart-heading p { margin: 0; color: var(--black); font-size: 9px; }
+.banquet-cart-heading > .price { flex: 0 0 auto; }
+.banquet-cart.is-empty { padding: 14px; }
+.banquet-cart.is-empty .banquet-cart-heading { margin-bottom: 0; }
+.banquet-cart-list { display: grid; gap: 8px; }
+.banquet-cart-item { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px; background: var(--oak-input); border: 1px solid #b08a55; border-radius: 11px; }
+.banquet-cart-photo { width: 62px; height: 62px; object-fit: cover; border-radius: 8px; }
+.banquet-cart-item-copy { min-width: 0; }
+.banquet-cart-item-copy h3 { margin-bottom: 3px; color: var(--black); font-size: 20px; line-height: 1; }
+.banquet-cart-item-copy small { display: block; margin-bottom: 7px; color: var(--black); font-size: 8px; }
+.banquet-cart-item-end { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
 #banquet-menu-top { scroll-margin-top: 145px; }
 .banquet-filter-wrap { margin-top: 0; }
 .banquet-menu-heading h2 { color: var(--gold-light); font-size: 33px; }
@@ -521,14 +544,22 @@ h3 { font-weight: 700; }
 }
 
 @media (max-width: 520px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  #banquet-form { max-width: 100%; padding: 12px; }
+  #banquet-form .form-grid,
+  #banquet-form .form-field { width: 100%; max-width: 100%; min-width: 0; }
   #banquet-form .form-grid { grid-template-columns: minmax(0, 1fr); }
   #banquet-form .form-field.full { grid-column: auto; }
   .form-field input,
   .form-field select,
   .form-field textarea,
-  .search-input { min-width: 0; width: 100%; font-size: 16px; }
+  .search-input { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; font-size: 16px; }
   .form-field input[type="date"],
-  .form-field input[type="time"] { min-height: 48px; }
+  .form-field input[type="time"] { min-height: 48px; padding-right: 8px; padding-left: 8px; }
+  .banquet-cart { padding: 12px; }
+  .banquet-cart-item { grid-template-columns: 52px minmax(0, 1fr); }
+  .banquet-cart-photo { width: 52px; height: 52px; }
+  .banquet-cart-item-end { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; }
 }
 
 @media (prefers-reduced-motion: reduce) {

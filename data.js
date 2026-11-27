@@ -267,6 +267,7 @@
         }
       ],
       banquetRequests: [],
+      banquetCart: {},
       profile: {
         name: '', phone: '', email: '', birthday: '', address: '',
         notifications: { orders: true, buffet: true, offers: false }
@@ -299,6 +300,7 @@
         admins: Array.isArray(parsed.admins) ? parsed.admins : initial.admins,
         orders: Array.isArray(parsed.orders) ? parsed.orders : initial.orders,
         banquetRequests: Array.isArray(parsed.banquetRequests) ? parsed.banquetRequests : initial.banquetRequests,
+        banquetCart: parsed.banquetCart && typeof parsed.banquetCart === 'object' ? parsed.banquetCart : {},
         cart: Array.isArray(parsed.cart) ? parsed.cart : []
       };
     } catch (error) {
