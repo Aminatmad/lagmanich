@@ -555,12 +555,6 @@ h3 { font-weight: 700; }
   .form-field select,
   .form-field textarea,
   .search-input { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; font-size: 16px; }
-  #banquet-date,
-  #banquet-time { display: block; width: calc(100% - 2px); max-width: calc(100% - 2px); min-width: 0; box-sizing: border-box; overflow: hidden; }
-  .form-field input[type="date"],
-  .form-field input[type="time"] { min-height: 48px; padding-right: 8px; padding-left: 8px; }
-  #banquet-date::-webkit-date-and-time-value,
-  #banquet-time::-webkit-date-and-time-value { min-width: 0; text-align: left; }
   .banquet-cart { padding: 12px; }
   .banquet-cart-item { grid-template-columns: 52px minmax(0, 1fr); }
   .banquet-cart-photo { width: 52px; height: 52px; }
