@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11100d">
+  <meta name="description" content="Административная панель кафе «Лагманыч»: наличие блюд, гастро-буфет, заказы и команда.">
+  <title>Лагманыч — панель управления</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <script src="data.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Перейти к содержимому</a>
+
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 48 48">
+      <path d="M8 23h32c-1.4 9.2-7.6 14-16 14S9.4 32.2 8 23Z" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M6 20c8-2 11-6 12-12M15 20c5-1 8-4 9-9M24 20c4-1 7-3 9-7M33 20c3-.7 5-2 7-4M13 40h22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M18 27c2 2 4 3 6 3s4-1 6-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-stock" viewBox="0 0 24 24">
+      <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12.1V21M8 5.2l8 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-buffet" viewBox="0 0 24 24">
+      <path d="M7 3v7M4 3v5a3 3 0 0 0 6 0V3M7 11v10M16 3c-2 2-3 5-3 8h4V3h-1ZM17 11v10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24">
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M9 7h6M9 11h6M9 15h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-admins" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M3.5 20v-2.2A5.5 5.5 0 0 1 9 12.3a5.5 5.5 0 0 1 5.5 5.5V20M16 5.2a3.2 3.2 0 0 1 0 6.1M18 13a5 5 0 0 1 3 4.7V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14M14 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24">
+      <path d="M7.2 3.5 10 7.8 7.9 10a15 15 0 0 0 6.1 6.1l2.2-2.1 4.3 2.8-.8 3.1c-.2.7-.8 1.2-1.6 1.2C10.2 21.1 2.9 13.8 2.9 6c0-.8.5-1.4 1.2-1.6l3.1-.9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24">
+      <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24">
+      <path d="M5 8h14l1 13H4L5 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M9 9V6a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M5 20v-1.5A6.5 6.5 0 0 1 11.5 12h1A6.5 6.5 0 0 1 19 18.5V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M12 11v6M12 7.2v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24">
+      <path d="m12 3 10 18H2L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M12 9v5M12 17.2v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <rect x="3.5" y="5" width="17" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h2M14 14h2M8 17.5h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24">
+      <path d="m14.5 5.5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-empty" viewBox="0 0 48 48">
+      <path d="M10 17h28l-3 22H13l-3-22ZM17 17a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M19 25h10M20 31h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <aside class="sidebar" aria-label="Навигация административной панели">
+    <div class="brand">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo"></use></svg></span>
+      <span class="brand-copy">
+        <strong>Лагманыч</strong>
+        <small>Панель управления</small>
+      </span>
+    </div>
+
+    <nav class="main-nav" aria-label="Разделы панели">
+      <p class="nav-caption">Управление кафе</p>
+      <button class="nav-item is-active" type="button" data-view="stock" aria-current="page">
+        <svg class="icon" aria-hidden="true"><use href="#i-stock"></use></svg>
+        <span>Сток</span>
+      </button>
+      <button class="nav-item" type="button" data-view="buffet">
+        <svg class="icon" aria-hidden="true"><use href="#i-buffet"></use></svg>
+        <span>Гастро-буфет</span>
+      </button>
+      <button class="nav-item" type="button" data-view="orders">
+        <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg>
+        <span>Заказы</span>
+        <span class="nav-count" id="nav-orders-count" hidden>0</span>
+      </button>
+      <button class="nav-item" type="button" data-view="admins" data-owner-only hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-admins"></use></svg>
+        <span>Администраторы</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-session">
+      <p class="nav-caption">Текущая смена</p>
+      <div class="session-identity">
+        <span class="avatar avatar--gold" id="current-admin-avatar">АК</span>
+        <span class="session-copy">
+          <strong id="current-admin-name">Азиз Каримов</strong>
+          <span class="role-pill role-pill--owner" id="current-admin-role">Владелец</span>
+        </span>
+      </div>
+      <label class="user-switch-label" for="admin-switch">Демо: активный пользователь</label>
+      <div class="dark-select">
+        <select id="admin-switch" aria-label="Сменить активного администратора"></select>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+      </div>
+    </div>
+
+    <a class="client-link" href="index.html">
+      <span>Клиентское приложение</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+    </a>
+  </aside>
+
+  <main class="workspace" id="main-content">
+    <header class="workspace-header">
+      <div class="page-heading">
+        <p class="eyebrow">Кафе «Лагманыч» · внутренняя система</p>
+        <h1 id="page-title" tabindex="-1">Наличие блюд</h1>
+        <p id="page-description">Управляйте доступностью меню — изменения сразу видны гостям.</p>
+      </div>
+      <div class="header-meta">
+        <div class="header-date">
+          <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+          <span>
+            <strong id="current-date">—</strong>
+            <small id="current-time">—</small>
+          </span>
+        </div>
+        <span class="live-badge"><span class="live-dot"></span>Обновляется онлайн</span>
+      </div>
+    </header>
+
+    <div class="content-area">
+      <div class="access-notice" id="access-notice" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+        <p>Вы вошли как администратор. Управление составом команды доступно только владельцу.</p>
+      </div>
+
+      <section class="view is-active" id="view-stock" aria-labelledby="page-title">
+        <div class="stats-grid" id="stock-stats"></div>
+        <div class="panel toolbar-panel">
+          <div class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <label class="sr-only" for="stock-search">Поиск по блюдам</label>
+            <input id="stock-search" type="search" placeholder="Найти блюдо или категорию…" autocomplete="off">
+          </div>
+          <div class="segmented" role="group" aria-label="Фильтр меню">
+            <button type="button" class="is-active" data-stock-filter="all" aria-pressed="true">Всё меню</button>
+            <button type="button" data-stock-filter="buffet" aria-pressed="false">Гастро-буфет</button>
+          </div>
+        </div>
+        <div class="results-line">
+          <p id="stock-results-count" aria-live="polite"></p>
+          <span class="results-hint">Переключатель сохраняется автоматически</span>
+        </div>
+        <div class="stock-grid" id="stock-grid"></div>
+        <div class="panel empty-state" id="stock-empty" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-empty"></use></svg>
+          <h2>Ничего не найдено</h2>
+          <p>Попробуйте изменить запрос или выбрать другой раздел меню.</p>
+          <button class="button button--secondary" type="button" id="reset-stock-filters">Сбросить фильтры</button>
+        </div>
+      </section>
+
+      <section class="view" id="view-buffet" aria-labelledby="page-title" hidden>
+        <div class="stats-grid" id="buffet-stats"></div>
+        <div class="buffet-layout">
+          <section class="panel buffet-editor-panel" aria-labelledby="weekly-editor-title">
+            <div class="panel-heading">
+              <span class="panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-buffet"></use></svg></span>
+              <div>
+                <p class="section-kicker">Циклическое меню</p>
+                <h2 id="weekly-editor-title">Меню на неделю</h2>
+                <p>Добавляйте любое количество блюд в каждый слот. Цикл повторяется каждую неделю.</p>
+              </div>
+            </div>
+            <form id="weekly-form">
+              <div class="week-editor" id="week-editor"></div>
+              <div class="form-footer">
+                <p><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>Точечные изменения имеют приоритет над циклом.</p>
+                <button class="button button--primary" type="submit">
+                  <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+                  Сохранить неделю
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel override-panel" aria-labelledby="override-title">
+            <div class="panel-heading panel-heading--compact">
+              <span class="panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></span>
+              <div>
+                <p class="section-kicker">Исключение</p>
+                <h2 id="override-title">Изменить конкретный день</h2>
+                <p>Например, праздничное меню или замена блюда на одну дату.</p>
+              </div>
+            </div>
+            <form id="override-form">
+              <label class="field field--full">
+                <span>Дата</span>
+                <input id="override-date" type="date" required>
+              </label>
+              <div class="override-fields" id="override-fields"></div>
+              <div class="override-actions">
+                <button class="button button--primary" type="submit">Сохранить исключение</button>
+                <button class="button button--ghost-danger" type="button" id="remove-override" disabled>Удалить исключение</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <section class="panel summary-panel" aria-labelledby="week-summary-title">
+          <div class="panel-heading panel-heading--compact">
+            <span class="panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg></span>
+            <div>
+              <p class="section-kicker">Текущая неделя</p>
+              <h2 id="week-summary-title">Сводка меню</h2>
+              <p id="week-summary-range">—</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="summary-table">
+              <thead>
+                <tr>
+                  <th scope="col">День</th>
+                  <th scope="col">Завтрак</th>
+                  <th scope="col">Обед</th>
+                  <th scope="col">Источник</th>
+                </tr>
+              </thead>
+              <tbody id="week-summary-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="view-orders" aria-labelledby="page-title" hidden>
+        <div class="stats-grid" id="orders-stats"></div>
+        <div class="panel toolbar-panel">
+          <div class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <label class="sr-only" for="orders-search">Поиск заказов</label>
+            <input id="orders-search" type="search" placeholder="Клиент, телефон или номер заказа…" autocomplete="off">
+          </div>
+          <div class="segmented" role="group" aria-label="Тип заказов">
+            <button type="button" class="is-active" data-order-filter="all" aria-pressed="true">Все</button>
+            <button type="button" data-order-filter="current" aria-pressed="false">Текущие</button>
+            <button type="button" data-order-filter="preorder" aria-pressed="false">Предзаказы</button>
+          </div>
+        </div>
+        <div class="results-line">
+          <p id="orders-results-count" aria-live="polite"></p>
+          <span class="results-hint">Статусы синхронизируются с клиентским приложением</span>
+        </div>
+        <div id="orders-groups"></div>
+        <div class="panel empty-state" id="orders-empty" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-empty"></use></svg>
+          <h2>Заказов не найдено</h2>
+          <p id="orders-empty-copy">Попробуйте выбрать другой тип или изменить поисковый запрос.</p>
+          <button class="button button--secondary" type="button" id="reset-orders-filters">Сбросить фильтры</button>
+        </div>
+      </section>
+
+      <section class="view" id="view-admins" aria-labelledby="page-title" hidden>
+        <div class="stats-grid" id="admins-stats"></div>
+        <div class="admin-layout">
+          <section class="panel add-admin-panel" aria-labelledby="add-admin-title">
+            <div class="panel-heading panel-heading--compact">
+              <span class="panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></span>
+              <div>
+                <p class="section-kicker">Команда</p>
+                <h2 id="add-admin-title">Добавить администратора</h2>
+                <p>Новый пользователь сразу получит доступ к панели.</p>
+              </div>
+            </div>
+            <form id="add-admin-form">
+              <label class="field field--full">
+                <span>Имя и фамилия</span>
+                <input id="new-admin-name" name="name" type="text" placeholder="Например, Анна Волкова" minlength="2" maxlength="80" required>
+              </label>
+              <label class="field field--full">
+                <span>Телефон</span>
+                <input id="new-admin-phone" name="phone" type="tel" placeholder="+7 999 000-00-00" maxlength="24" required>
+              </label>
+              <label class="field field--full">
+                <span>Роль</span>
+                <select id="new-admin-role" name="role">
+                  <option value="admin">Администратор</option>
+                  <option value="owner">Владелец</option>
+                </select>
+              </label>
+              <button class="button button--primary button--full" type="submit">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+                Добавить в команду
+              </button>
+              <p class="form-note">Владельцы могут управлять стоком, буфетом, заказами и правами команды.</p>
+            </form>
+          </section>
+
+          <section class="panel team-panel" aria-labelledby="team-title">
+            <div class="panel-heading panel-heading--compact">
+              <span class="panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-admins"></use></svg></span>
+              <div>
+                <p class="section-kicker">Доступ</p>
+                <h2 id="team-title">Пользователи</h2>
+                <p>Меняйте роль и активность. Последний активный владелец защищён от понижения.</p>
+              </div>
+            </div>
+            <div class="admin-list" id="admin-list"></div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
