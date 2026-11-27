@@ -93,11 +93,11 @@ h1 { margin-bottom: 4px; font-size: clamp(36px, 10vw, 45px); line-height: .98; f
 h2 { margin-bottom: 2px; font-size: 30px; line-height: 1.05; font-weight: 600; }
 h3 { font-weight: 700; }
 .page-subtitle { margin-bottom: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-.gastro-hero { position: relative; overflow: visible; margin: 4px 0 12px; padding: 14px 0; background: transparent; border: 0; box-shadow: none; }
+.gastro-hero { position: relative; overflow: visible; margin: 0 0 6px; padding: 0; background: transparent; border: 0; box-shadow: none; }
 .gastro-hero.wood-card { background: transparent; border: 0; box-shadow: none; }
 .gastro-hero::before { content: ""; position: absolute; top: 50%; right: 0; left: 0; z-index: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(215, 174, 99, .7) 18%, rgba(215, 174, 99, .7) 82%, transparent); }
-.gastro-hero::after { content: ""; position: absolute; top: calc(50% - 3px); left: 50%; z-index: 0; width: 7px; height: 7px; background: var(--gold); border: 1px solid var(--black); transform: translateX(-50%) rotate(45deg); }
-.gastro-hero img { position: relative; z-index: 1; width: 94%; max-width: 560px; height: auto; margin: 0 auto; aspect-ratio: auto; object-fit: contain; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .42)); }
+.gastro-hero::after { display: none; }
+.gastro-hero img { position: relative; z-index: 1; width: 100%; max-width: 100%; height: auto; margin: 0; aspect-ratio: auto; object-fit: contain; filter: drop-shadow(0 0 8px rgba(215, 174, 99, .22)) drop-shadow(0 4px 12px rgba(215, 174, 99, .16)); }
 .gastro-address { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0 0 17px; color: var(--gold-light); font-size: 11px; font-weight: 700; }
 .gastro-address .icon { width: 16px; height: 16px; color: var(--gold); }
 .gastro-locked { padding: 28px 20px; text-align: center; }
