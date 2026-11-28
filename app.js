@@ -3,6 +3,7 @@
 
   const D = window.LagmanichData;
   const S = window.LagmanichStore;
+  const MENU_DATA = window.GastroMenuData || {};
   const view = document.getElementById('view');
   const modalRoot = document.getElementById('modal-root');
   const toastRoot = document.getElementById('toast-root');
@@ -20,6 +21,8 @@
   let banquetQuantities = { ...(state.banquetCart || {}) };
   let banquetActiveFilter = 'all';
   let gastroActiveSlot = 'breakfast';
+  let gastroMenuDay = 'Понедельник';
+  let gastroMenuCategory = 'Основное';
   let editingCartKey = null;
   let editingMenuDishId = null;
   let editingBanquetDishId = null;
@@ -33,6 +36,15 @@
   const STATUS_LABELS = { new: 'Новый', cooking: 'Готовится', ready: 'Готов', done: 'Выдан', cancelled: 'Отменён' };
   const TYPE_LABELS = { breakfast: 'Завтрак', lunch: 'Обед' };
   const TYPE_WINDOWS = { breakfast: { start: '09:00', end: '11:00' }, lunch: { start: '11:00', end: '17:00' } };
+  const MENU_DAYS = Object.keys(MENU_DATA);
+  const MENU_CATEGORIES = MENU_DAYS.length ? Object.keys(MENU_DATA[MENU_DAYS[0]]) : [];
+
+  function gastroMenuImage(category) {
+    if (category === 'Гарнир') return 'assets/food/plov.svg';
+    if (category === 'Салат') return 'assets/food/salad.svg';
+    if (category === 'Завтрак') return 'assets/food/breakfast.svg';
+    return 'assets/food/lagman.svg';
+  }
 
   const FALLBACK_IMAGE = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
@@ -413,17 +425,54 @@
       </div>`;
   }
 
+  function gastroMenuItemId(day, category, index) {
+    const dayIndex = MENU_DAYS.indexOf(day);
+    const categoryIndex = MENU_CATEGORIES.indexOf(category);
+    return `gastro-menu-${dayIndex}-${categoryIndex}-${index}`;
+  }
+
+  function gastroMenuItemDish(day, category, index) {
+    const item = (MENU_DATA[day] && MENU_DATA[day][category] && MENU_DATA[day][category][index]) || null;
+    if (!item) return null;
+    return {
+      id: gastroMenuItemId(day, category, index),
+      name: item.name,
+      weight: item.weight,
+      price: Number(String(item.price).replace(/\D/g, '')) || 0,
+      image: gastroMenuImage(category),
+      day,
+      category
+    };
+  }
+
+  function renderGastroMenuCard(day, category, item, index) {
+    const dish = gastroMenuItemDish(day, category, index);
+    if (!dish) return '';
+    return `
+      <article class="gastro-menu-card wood-card">
+        <div class="gastro-menu-photo">
+          ${foodImage(dish)}
+          <span class="photo-badge">${esc(item.weight)}</span>
+        </div>
+        <div class="gastro-menu-body">
+          <h3>${esc(item.name)}</h3>
+          <div class="gastro-menu-bottom">
+            <span class="price">${esc(item.price)}</span>
+            <button class="add-button" type="button" data-action="add-gastro-menu" data-day="${esc(day)}" data-category="${esc(category)}" data-index="${index}" aria-label="Добавить ${esc(item.name)}">${icon('plus')}</button>
+          </div>
+        </div>
+      </article>`;
+  }
+
   function renderGastro() {
     if (!gastroAddressSelected()) return renderGastroLocked();
-    const dates = weekDates();
-    if (!dates.includes(selectedDate)) selectedDate = dates[0];
-    const dayMenu = S.getDayMenu(state, selectedDate);
+    const items = (MENU_DATA[gastroMenuDay] && MENU_DATA[gastroMenuDay][gastroMenuCategory]) || [];
     return `
       ${renderOrderStatusBanner()}
       <div class="page-intro">
         <div class="eyebrow">Восточный двор</div>
         <h1>Гастро-буфет</h1>
-        <p class="page-subtitle">Меню повторяется каждую неделю · выберите день</p>
+        <p class="page-subtitle">Меню на неделю · выберите день и категорию</p>
       </div>
 
       <div class="gastro-hero wood-card">
@@ -431,38 +480,18 @@
       </div>
       <div class="gastro-address">${icon('pin')}<span>ул. Декабристов, 45</span></div>
 
-      <div class="week-card wood-card">
-        <div class="week-toolbar">
-          <div><strong>${weekRange()}</strong><span>${selectedDate === S.dateKey() ? 'Текущая неделя' : 'Расписание недели'}</span></div>
-          <div class="week-arrows">
-            <button class="icon-button" type="button" data-action="week-prev" aria-label="Предыдущая неделя">${icon('chevron-left')}</button>
-            <button class="icon-button" type="button" data-action="week-next" aria-label="Следующая неделя">${icon('chevron-right')}</button>
-          </div>
-        </div>
-        <div class="week-strip">
-          ${dates.map((key) => {
-            const parts = dateParts(key);
-            return `<button class="day-button${key === selectedDate ? ' active' : ''}${key === S.dateKey() ? ' is-today' : ''}" type="button" data-action="select-day" data-date="${key}" aria-pressed="${key === selectedDate}"><small>${WEEKDAYS_SHORT[parts.weekday]}</small><b>${parts.day}</b><em></em></button>`;
-          }).join('')}
-        </div>
+      <div class="gastro-menu-tabs" role="tablist" aria-label="Дни недели">
+        ${MENU_DAYS.map((day) => `<button class="filter-chip${gastroMenuDay === day ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroMenuDay === day}" data-action="gastro-menu-day" data-day="${esc(day)}">${esc(day)}</button>`).join('')}
+      </div>
+      <div class="gastro-menu-tabs gastro-menu-categories" role="tablist" aria-label="Категории блюд">
+        ${MENU_CATEGORIES.map((category) => `<button class="filter-chip${gastroMenuCategory === category ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroMenuCategory === category}" data-action="gastro-menu-category" data-category="${esc(category)}">${esc(category)}</button>`).join('')}
       </div>
 
-      <div class="info-banner">
-        ${icon('repeat')}
-        <div><strong>${formatLongDate(selectedDate)}${dayMenu.hasOverride ? ' · изменённое меню' : ''}</strong><p>Завтраки — 09:00–11:00. Обеды и основное меню — 11:00–17:00. Вне интервала доступен предзаказ на подходящее время.</p></div>
+      <div class="gastro-menu-heading"><h2>${esc(gastroMenuDay)}</h2><span>${esc(gastroMenuCategory)}</span></div>
+      <div class="gastro-menu-grid">
+        ${items.map((item, index) => renderGastroMenuCard(gastroMenuDay, gastroMenuCategory, item, index)).join('')}
       </div>
-
-      <div class="gastro-tabs" role="tablist" aria-label="Приём пищи">
-        <button class="filter-chip${gastroActiveSlot === 'breakfast' ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroActiveSlot === 'breakfast'}" data-action="gastro-slot" data-slot="breakfast">Завтраки</button>
-        <button class="filter-chip${gastroActiveSlot === 'lunch' ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroActiveSlot === 'lunch'}" data-action="gastro-slot" data-slot="lunch">Обеды</button>
-      </div>
-
-      <div class="gastro-slot">
-        <div class="slot-heading"><h2>${gastroActiveSlot === 'breakfast' ? 'Завтраки' : 'Обеды'}</h2><span>${gastroActiveSlot === 'breakfast' ? '09:00 — 11:00' : '11:00 — 17:00'}</span></div>
-        <div class="gastro-list">${(dayMenu[gastroActiveSlot] || []).map((id) => renderGastroCard(id, gastroActiveSlot, selectedDate)).join('') || '<p class="gastro-empty">В этот день блюда пока не добавлены.</p>'}</div>
-      </div>
-
-      <div class="menu-footnote">${icon('info')} Каждый понедельник — одинаковое циклическое меню</div>`;
+      <div class="menu-footnote">${icon('info')} Меню обновляется каждую неделю</div>`;
   }
 
   function defaultScheduleDate(type, preferred) {
@@ -534,8 +563,12 @@
         </div>`;
     }
     const items = state.cart.map((item) => {
-      const dish = S.getDish(item.id);
-      if (!dish) return '';
+      const dish = S.getDish(item.id) || {
+        id: item.id,
+        name: item.name || 'Блюдо гастро-буфета',
+        image: item.image || 'assets/food/lagman.svg',
+        price: item.price
+      };
       const schedule = item.source === 'gastro' ? `${formatDate(item.date, true)} · ${item.time}` : 'Как можно скорее';
       return `
         <article class="cart-item wood-card">
@@ -760,7 +793,7 @@
       <article class="history-card">
         <div class="history-top"><strong>${esc(order.id)}</strong><span class="status-pill">${STATUS_LABELS[order.status] || order.status}</span></div>
         <p>${formatDate(order.date, true)} · ${esc(order.time)} · ${order.fulfillment === 'delivery' ? 'Доставка' : 'Самовывоз'}</p>
-        <p>${order.items.map((item) => `${esc((S.getDish(item.id) || {}).name || 'Блюдо')} × ${item.qty}`).join(', ')}</p>
+        <p>${order.items.map((item) => `${esc((S.getDish(item.id) || {}).name || item.name || 'Блюдо')} × ${item.qty}`).join(', ')}</p>
         <div class="history-bottom"><span>${order.type === 'preorder' ? 'Предзаказ' : 'Текущий заказ'}</span><span class="price">${S.money(order.total)}</span></div>
       </article>`).join('') : '<p class="modal-description">Заказов пока нет. Самое время выбрать любимое блюдо.</p>';
 
@@ -817,7 +850,7 @@
           ${steps.map((step, index) => `<div class="order-status-step${index <= currentIndex ? ' is-active' : ''}"><span>${index <= currentIndex ? icon('check') : index + 1}</span><strong>${step.label}</strong></div>`).join('')}
         </div>
         <div class="cart-list">${order.items.map((item) => {
-          const dish = S.getDish(item.id) || { name: 'Блюдо', image: '', price: item.price };
+          const dish = S.getDish(item.id) || { name: item.name || 'Блюдо', image: item.image || '', price: item.price };
           return `<div class="summary-row"><span>${esc(dish.name)} × ${item.qty}</span><strong>${S.money(item.price * item.qty)}</strong></div>`;
         }).join('')}</div>
         <div class="summary-row total"><span>Итого</span><strong>${S.money(order.total)}</strong></div>
@@ -866,7 +899,7 @@
     if (existing) {
       existing.qty += 1;
     } else {
-      state.cart.push({ key, id: dish.id, qty: 1, price: dish.price, source, date, time, type });
+      state.cart.push({ key, id: dish.id, name: dish.name || '', image: dish.image || '', weight: dish.weight || '', qty: 1, price: dish.price, source, date, time, type });
     }
     persist(state);
     showToast(`${dish.name} — в корзине`);
@@ -950,7 +983,7 @@
         branchName: state.fulfillment === 'pickup' ? selectedBranch().name : '',
         address: state.fulfillment === 'delivery' ? String(data.get('address') || '').trim() : selectedBranch().address,
         comment: String(data.get('comment') || '').trim(),
-        items: items.map((item) => ({ id: item.id, qty: item.qty, price: item.price })),
+        items: items.map((item) => ({ id: item.id, name: item.name || '', image: item.image || '', weight: item.weight || '', qty: item.qty, price: item.price })),
         total: items.reduce((sum, item) => sum + item.qty * item.price, 0),
         createdAt: new Date().toISOString()
       };
@@ -1111,6 +1144,21 @@
 
     if (action === 'scroll-banquet-form') {
       document.getElementById('banquet-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (action === 'gastro-menu-day') {
+      gastroMenuDay = button.dataset.day;
+      renderView();
+    }
+
+    if (action === 'gastro-menu-category') {
+      gastroMenuCategory = button.dataset.category;
+      renderView();
+    }
+
+    if (action === 'add-gastro-menu') {
+      const dish = gastroMenuItemDish(button.dataset.day, button.dataset.category, Number(button.dataset.index));
+      if (dish) addToCart(dish, { source: 'gastro', type: button.dataset.category, date: S.dateKey(), time: nowTime() });
     }
 
     if (action === 'gastro-slot') {

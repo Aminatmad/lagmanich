@@ -339,6 +339,20 @@ h3 { font-weight: 700; }
 @media (min-width: 500px) {
   .gastro-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.gastro-menu-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 10px; padding-bottom: 2px; scrollbar-width: none; }
+.gastro-menu-tabs::-webkit-scrollbar { display: none; }
+.gastro-menu-categories { margin-bottom: 18px; }
+.gastro-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 12px; }
+.gastro-menu-heading h2 { margin: 0; color: var(--gold-light); font-size: 29px; }
+.gastro-menu-heading span { color: #d3b47a; font-size: 10px; font-weight: 700; }
+.gastro-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gastro-menu-card { overflow: hidden; }
+.gastro-menu-photo { position: relative; height: 120px; overflow: hidden; background: #b79762; }
+.gastro-menu-photo img { width: 100%; height: 100%; object-fit: cover; }
+.gastro-menu-body { padding: 10px; }
+.gastro-menu-body h3 { min-height: 40px; margin-bottom: 8px; color: var(--black); font-size: 21px; line-height: 1; }
+.gastro-menu-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 8px; }
+.gastro-menu-bottom .price { display: inline-flex; align-items: center; padding: 3px 8px; color: var(--black); background: var(--gold); border: 1px solid #a77b32; border-radius: 7px; font-size: 17px; }
 .primary-button, .secondary-button, .text-button {
   min-height: 43px;
   display: inline-flex;
@@ -724,6 +738,10 @@ h3 { font-weight: 700; }
   .gastro-body { padding: 8px; }
   .gastro-body h3 { min-height: 38px; font-size: 19px; }
   .gastro-bottom .primary-button { min-height: 32px; padding: 6px; font-size: 8.5px; }
+  .gastro-menu-photo { height: 100px; }
+  .gastro-menu-body { padding: 8px; }
+  .gastro-menu-body h3 { min-height: 38px; font-size: 19px; }
+  .gastro-menu-bottom .price { padding: 3px 6px; font-size: 15px; }
   .banquet-cart-heading { gap: 6px; }
   .banquet-cart-heading .prep-icon { width: 34px; height: 34px; }
   .banquet-cart-heading h2 { font-size: 20px; }

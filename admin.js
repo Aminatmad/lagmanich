@@ -842,7 +842,7 @@
           <p class="order-items-title">Состав заказа</p>
           <ul class="order-items">
             ${items.map((item) => {
-              const dish = dishById(item.id);
+              const dish = dishById(item.id) || { name: item.name || item.id || 'Блюдо', image: item.image || '', price: item.price };
               const itemTotal = Number(item.price || 0) * Number(item.qty || 0);
               return `
                 <li class="order-item">
@@ -970,7 +970,7 @@
             <p class="order-items-title">Меню и порции</p>
             <ul class="order-items">
               ${items.map((item) => {
-                const dish = dishById(item.id);
+                const dish = dishById(item.id) || { name: item.name || item.id || 'Блюдо', image: item.image || '', price: item.price };
                 const itemTotal = Number(item.price || 0) * Number(item.qty || 0);
                 return `<li class="order-item">${dish ? dishPhoto(dish, 'order-item-photo') : '<span class="order-item-photo"></span>'}<span class="order-item-name">${escapeHtml(dish ? dish.name : item.name || item.id)}</span><span class="order-item-qty">${Number(item.qty || 0)} порц. × ${escapeHtml(money(itemTotal))}</span></li>`;
               }).join('') || '<li class="order-item-name">Состав меню не указан</li>'}
