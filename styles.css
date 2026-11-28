@@ -231,7 +231,7 @@ h3 { font-weight: 700; }
 .card-stepper button:disabled { color: #766b5b; }
 .card-stepper span,
 .card-qty-value { min-width: 25px; color: var(--gold-light); font-size: 11px; font-weight: 800; text-align: center; }
-.card-qty-value { height: 35px; background: transparent; border: 0; }
+.card-qty-value { width: 39px; min-width: 39px; max-width: 39px; padding: 0; height: 35px; background: transparent; border: 0; }
 .card-qty-input { width: 39px; height: 29px; padding: 0 3px; color: var(--black); background: var(--gold); border: 0; border-radius: 5px; outline: none; font-size: 16px; font-weight: 800; text-align: center; -moz-appearance: textfield; }
 .card-qty-input::-webkit-outer-spin-button,
 .card-qty-input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
@@ -361,19 +361,19 @@ h3 { font-weight: 700; }
 .empty-state p { max-width: 270px; margin: 0 auto 22px; color: var(--muted); font-size: 11px; line-height: 1.6; }
 
 .cart-list { display: grid; gap: 10px; margin-bottom: 18px; }
-.cart-item { display: grid; grid-template-columns: 82px minmax(0, 1fr); min-height: 104px; overflow: hidden; }
+.cart-item { position: relative; display: grid; grid-template-columns: 82px minmax(0, 1fr); min-height: 104px; overflow: hidden; }
 .cart-item-photo { width: 100%; height: 100%; object-fit: cover; }
 .cart-item-body { display: flex; flex-direction: column; padding: 11px; }
 .cart-item-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-.cart-item h3 { margin-bottom: 3px; font-size: 21px; line-height: 1; }
-.remove-button { width: 27px; height: 27px; display: grid; place-items: center; flex: 0 0 auto; color: var(--muted); background: transparent; border: 1px solid rgba(105, 73, 37, .28); border-radius: 50%; }
+.cart-item h3 { margin-bottom: 3px; padding-right: 32px; font-size: 21px; line-height: 1; }
+.remove-button { position: absolute; top: 10px; right: 10px; width: 27px; height: 27px; display: grid; place-items: center; flex: 0 0 auto; color: var(--muted); background: transparent; border: 1px solid rgba(105, 73, 37, .28); border-radius: 50%; }
 .remove-button .icon { width: 13px; height: 13px; }
 .cart-schedule { margin-bottom: 8px; color: var(--gold-deep); font-size: 8px; font-weight: 700; }
 .cart-item-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
 .qty-control { display: inline-flex; align-items: center; overflow: hidden; color: var(--gold); background: var(--black); border: 1px solid var(--gold); border-radius: 8px; }
 .qty-control button { width: 28px; height: 28px; display: grid; place-items: center; color: var(--gold); background: transparent; border: 0; }
 .qty-control button .icon { width: 13px; height: 13px; }
-.qty-value { min-width: 25px; color: var(--gold-light); font-size: 11px; font-weight: 800; text-align: center; }
+.qty-value { width: 43px; min-width: 43px; max-width: 43px; padding: 0; color: var(--gold-light); font-size: 11px; font-weight: 800; text-align: center; }
 .qty-input { width: 43px; height: 28px; padding: 0 3px; color: var(--black); background: var(--gold); border: 0; border-radius: 4px; outline: none; font-size: 16px; font-weight: 800; text-align: center; -moz-appearance: textfield; }
 .qty-input::-webkit-outer-spin-button,
 .qty-input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
@@ -534,6 +534,19 @@ h3 { font-weight: 700; }
   .dish-card { grid-template-columns: 108px minmax(0, 1fr); }
   .dish-title { font-size: 21px; }
   .dish-description { font-size: 9.5px; }
+  .dish-bottom { gap: 5px; }
+  .dish-bottom .price { padding: 3px 6px; font-size: 16px; }
+  .card-stepper button { width: 27px; }
+  .card-qty-value,
+  .card-qty-input { width: 34px; min-width: 34px; max-width: 34px; }
+  .cart-item { grid-template-columns: 72px minmax(0, 1fr); }
+  .cart-item-body { padding: 10px; }
+  .cart-item h3 { padding-right: 30px; font-size: 19px; }
+  .cart-item-bottom { gap: 6px; }
+  .qty-control button { width: 26px; }
+  .qty-value,
+  .qty-input { width: 38px; min-width: 38px; max-width: 38px; }
+  .cart-item-bottom .price { padding: 3px 6px; font-size: 16px; }
   .fulfillment-option { padding: 8px; font-size: 9px; }
   .form-grid { grid-template-columns: 1fr; }
   .form-field.full { grid-column: auto; }

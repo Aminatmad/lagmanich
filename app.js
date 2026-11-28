@@ -599,7 +599,7 @@
       <div class="modal-body success-content">
         <div class="success-mark">${icon('check')}</div>
         <h3>${isOrder ? 'Ваш заказ принят' : 'Спасибо, что выбрали нас!'}</h3>
-        <p>${isOrder ? `Номер${orderIds.length > 1 ? 'а заказов' : ' заказа'}: <strong>${esc(orderIds.join(', '))}</strong><br>Мы свяжемся с вами для подтверждения.` : 'Наш менеджер в ближайшее время свяжется с вами.'}</p>
+        <p>${isOrder ? `Номер${orderIds.length > 1 ? 'а заказов' : ' заказа'}: <strong>${esc(orderIds.join(', '))}</strong>` : 'Наш менеджер в ближайшее время свяжется с вами.'}</p>
         <button class="primary-button full-width" type="button" data-action="${isOrder ? 'view-order-status' : 'close-modal'}" style="margin-top:14px">${isOrder ? 'Посмотреть статус заказа' : 'Готово'} ${icon('arrow-right')}</button>
       </div>`;
   }
