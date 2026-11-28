@@ -339,14 +339,20 @@ h3 { font-weight: 700; }
 @media (min-width: 500px) {
   .gastro-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.gastro-menu-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 10px; padding-bottom: 2px; scrollbar-width: none; }
+.gastro-menu-chip-panel { position: sticky; top: calc(74px + env(safe-area-inset-top)); z-index: 30; margin: 0 0 18px; padding: 10px 0 12px; background: var(--black); border-bottom: 1px solid var(--gold); }
+.gastro-menu-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 2px; scrollbar-width: none; }
 .gastro-menu-tabs::-webkit-scrollbar { display: none; }
-.gastro-menu-categories { margin-bottom: 18px; }
+.gastro-menu-categories { margin-bottom: 0; }
+.gastro-menu-categories .filter-chip { color: var(--gold); background: transparent; }
+.gastro-menu-categories .filter-chip.active { color: var(--black); background: var(--gold); }
+.gastro-menu-day-heading { margin: 0 2px 20px; }
+.gastro-menu-day-heading h2 { margin: 0; color: var(--gold-light); font-size: 34px; }
+.gastro-menu-section { margin-bottom: 28px; scroll-margin-top: 180px; }
 .gastro-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 12px; }
 .gastro-menu-heading h2 { margin: 0; color: var(--gold-light); font-size: 29px; }
 .gastro-menu-heading span { color: #d3b47a; font-size: 10px; font-weight: 700; }
 .gastro-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.gastro-menu-card { overflow: hidden; }
+.gastro-menu-card { overflow: hidden; cursor: pointer; }
 .gastro-menu-photo { position: relative; height: 120px; overflow: hidden; background: #b79762; }
 .gastro-menu-photo img { width: 100%; height: 100%; object-fit: cover; }
 .gastro-menu-body { padding: 10px; }
@@ -524,6 +530,14 @@ h3 { font-weight: 700; }
 .order-status-step strong { font-size: 7.5px; line-height: 1.3; }
 .order-status-step.is-active { color: var(--black); }
 .order-status-step.is-active > span { color: var(--black); background: var(--gold); border-color: #a77b32; }
+.modal-sheet.gastro-item-modal { color: #f2e5ce; background: var(--black); }
+.gastro-item-modal-body { color: #f2e5ce; }
+.gastro-item-modal-photo { position: relative; height: 210px; overflow: hidden; margin-bottom: 14px; border: 1px solid var(--gold); border-radius: 14px; }
+.gastro-item-modal-photo img { width: 100%; height: 100%; object-fit: cover; }
+.gastro-item-modal-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.gastro-item-modal-info span { color: #d3b47a; font-size: 10px; }
+.gastro-item-modal-info strong { color: var(--gold-light); font-size: 23px; }
+.gastro-item-description { margin-bottom: 18px; color: #e2d2b7; font-size: 11px; line-height: 1.65; }
 .modal-actions { display: flex; gap: 9px; }
 .modal-actions > * { flex: 1; }
 .modal-selected-dish { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; padding: 10px; background: rgba(246, 227, 195, .58); border: 1px solid rgba(111, 75, 36, .25); border-radius: 12px; }

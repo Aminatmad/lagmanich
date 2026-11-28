@@ -15,6 +15,7 @@
   let activeFilter = 'all';
   let activeModal = null;
   let scheduleContext = null;
+  let gastroItemContext = null;
   let orderDetailId = null;
   let suppressStockToast = false;
   let lastStockSignature = stockSignature(state);
@@ -437,6 +438,7 @@
     return {
       id: gastroMenuItemId(day, category, index),
       name: item.name,
+      description: item.description || '',
       weight: item.weight,
       price: Number(String(item.price).replace(/\D/g, '')) || 0,
       image: gastroMenuImage(category),
@@ -449,7 +451,7 @@
     const dish = gastroMenuItemDish(day, category, index);
     if (!dish) return '';
     return `
-      <article class="gastro-menu-card wood-card">
+      <article class="gastro-menu-card wood-card" role="button" tabindex="0" data-action="open-gastro-item" data-day="${esc(day)}" data-category="${esc(category)}" data-index="${index}" aria-label="Подробнее о блюде ${esc(item.name)}">
         <div class="gastro-menu-photo">
           ${foodImage(dish)}
           <span class="photo-badge">${esc(item.weight)}</span>
@@ -466,7 +468,25 @@
 
   function renderGastro() {
     if (!gastroAddressSelected()) return renderGastroLocked();
-    const items = (MENU_DATA[gastroMenuDay] && MENU_DATA[gastroMenuDay][gastroMenuCategory]) || [];
+    const categoryOrder = ['Завтрак', 'Основное', 'Гарнир', 'Салат'];
+    const categoryMeta = {
+      Завтрак: { title: 'Завтраки', id: 'gastro-breakfast' },
+      Основное: { title: 'Основное', id: 'gastro-main' },
+      Гарнир: { title: 'Гарниры', id: 'gastro-sides' },
+      Салат: { title: 'Салаты', id: 'gastro-salads' }
+    };
+    const sections = categoryOrder.map((category) => {
+      const items = (MENU_DATA[gastroMenuDay] && MENU_DATA[gastroMenuDay][category]) || [];
+      const meta = categoryMeta[category];
+      return `
+        <section class="gastro-menu-section" id="${meta.id}">
+          <div class="gastro-menu-heading"><h2>${meta.title}</h2><span>${items.length} ${plural(items.length, ['блюдо', 'блюда', 'блюд'])}</span></div>
+          <div class="gastro-menu-grid">
+            ${items.map((item, index) => renderGastroMenuCard(gastroMenuDay, category, item, index)).join('')}
+          </div>
+        </section>`;
+    }).join('');
+
     return `
       ${renderOrderStatusBanner()}
       <div class="page-intro">
@@ -480,17 +500,17 @@
       </div>
       <div class="gastro-address">${icon('pin')}<span>ул. Декабристов, 45</span></div>
 
-      <div class="gastro-menu-tabs" role="tablist" aria-label="Дни недели">
-        ${MENU_DAYS.map((day) => `<button class="filter-chip${gastroMenuDay === day ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroMenuDay === day}" data-action="gastro-menu-day" data-day="${esc(day)}">${esc(day)}</button>`).join('')}
-      </div>
-      <div class="gastro-menu-tabs gastro-menu-categories" role="tablist" aria-label="Категории блюд">
-        ${MENU_CATEGORIES.map((category) => `<button class="filter-chip${gastroMenuCategory === category ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroMenuCategory === category}" data-action="gastro-menu-category" data-category="${esc(category)}">${esc(category)}</button>`).join('')}
+      <div class="gastro-menu-chip-panel">
+        <div class="gastro-menu-tabs" role="tablist" aria-label="Дни недели">
+          ${MENU_DAYS.map((day) => `<button class="filter-chip${gastroMenuDay === day ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroMenuDay === day}" data-action="gastro-menu-day" data-day="${esc(day)}">${esc(day)}</button>`).join('')}
+        </div>
+        <div class="gastro-menu-tabs gastro-menu-categories" role="tablist" aria-label="Категории блюд">
+          ${categoryOrder.map((category) => `<button class="filter-chip${gastroMenuCategory === category ? ' active' : ''}" type="button" data-action="scroll-gastro-category" data-category="${esc(category)}" data-target="${categoryMeta[category].id}">${esc(categoryMeta[category].title)}</button>`).join('')}
+        </div>
       </div>
 
-      <div class="gastro-menu-heading"><h2>${esc(gastroMenuDay)}</h2><span>${esc(gastroMenuCategory)}</span></div>
-      <div class="gastro-menu-grid">
-        ${items.map((item, index) => renderGastroMenuCard(gastroMenuDay, gastroMenuCategory, item, index)).join('')}
-      </div>
+      <div class="gastro-menu-day-heading"><h2>${esc(gastroMenuDay)}</h2></div>
+      ${sections}
       <div class="menu-footnote">${icon('info')} Меню обновляется каждую неделю</div>`;
   }
 
@@ -858,14 +878,28 @@
       </div>`;
   }
 
+  function renderGastroItemModal() {
+    if (!gastroItemContext) return '';
+    const dish = gastroItemContext;
+    return `
+      <div class="modal-header"><h2>${esc(dish.name)}</h2><button class="modal-close" type="button" data-action="close-modal" aria-label="Закрыть">${icon('x')}</button></div>
+      <div class="modal-body gastro-item-modal-body">
+        <div class="gastro-item-modal-photo">${foodImage(dish)}<span class="photo-badge">${esc(dish.weight)}</span></div>
+        <div class="gastro-item-modal-info"><span>${esc(dish.category)} · ${esc(dish.day)}</span><strong>${S.money(dish.price)}</strong></div>
+        <p class="gastro-item-description">${esc(dish.description || 'Традиционное восточное блюдо, приготовленное по домашнему рецепту')}</p>
+        <button class="primary-button full-width" type="button" data-action="add-gastro-modal">Добавить в корзину ${icon('plus')}</button>
+      </div>`;
+  }
+
   function renderModal() {
     if (!activeModal) return;
     let content = '';
     if (activeModal === 'schedule') content = renderScheduleModal();
+    if (activeModal === 'gastro-item') content = renderGastroItemModal();
     if (activeModal === 'checkout') content = renderCheckoutModal();
     if (activeModal === 'success') content = renderSuccessModal(successOrderIds);
     if (activeModal === 'order-details') content = renderOrderDetailsModal();
-    modalRoot.innerHTML = content ? `<div class="modal-backdrop"><div class="modal-sheet" role="dialog" aria-modal="true">${content}</div></div>` : '';
+    modalRoot.innerHTML = content ? `<div class="modal-backdrop"><div class="modal-sheet${activeModal === 'gastro-item' ? ' gastro-item-modal' : ''}" role="dialog" aria-modal="true">${content}</div></div>` : '';
     document.body.style.overflow = activeModal && content ? 'hidden' : '';
   }
 
@@ -884,6 +918,7 @@
   function closeModal() {
     activeModal = null;
     scheduleContext = null;
+    gastroItemContext = null;
     orderDetailId = null;
     modalRoot.innerHTML = '';
     document.body.style.overflow = '';
@@ -1149,16 +1184,34 @@
     if (action === 'gastro-menu-day') {
       gastroMenuDay = button.dataset.day;
       renderView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    if (action === 'gastro-menu-category') {
+    if (action === 'scroll-gastro-category') {
       gastroMenuCategory = button.dataset.category;
-      renderView();
+      document.querySelectorAll('.gastro-menu-categories .filter-chip').forEach((chip) => chip.classList.toggle('active', chip.dataset.category === gastroMenuCategory));
+      const target = document.getElementById(button.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (action === 'open-gastro-item') {
+      const dish = gastroMenuItemDish(button.dataset.day, button.dataset.category, Number(button.dataset.index));
+      if (dish) {
+        gastroItemContext = dish;
+        openModal('gastro-item');
+      }
     }
 
     if (action === 'add-gastro-menu') {
+      event.stopPropagation();
       const dish = gastroMenuItemDish(button.dataset.day, button.dataset.category, Number(button.dataset.index));
       if (dish) addToCart(dish, { source: 'gastro', type: button.dataset.category, date: S.dateKey(), time: nowTime() });
+    }
+
+    if (action === 'add-gastro-modal') {
+      event.stopPropagation();
+      if (gastroItemContext) addToCart(gastroItemContext, { source: 'gastro', type: gastroItemContext.category, date: S.dateKey(), time: nowTime() });
+      closeModal();
     }
 
     if (action === 'gastro-slot') {
@@ -1342,6 +1395,10 @@
     if (event.key === 'Enter' && event.target.matches('[data-cart-qty-input], [data-menu-dish-qty-input], [data-banquet-dish-qty-input], [data-banquet-qty-input]')) {
       event.preventDefault();
       event.target.blur();
+    }
+    if (event.key === 'Enter' && event.target.matches('[data-action="open-gastro-item"]')) {
+      event.preventDefault();
+      event.target.click();
     }
   });
 
