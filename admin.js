@@ -43,6 +43,7 @@
     ordersEmptyCopy: $('orders-empty-copy'),
     ordersResultsCount: $('orders-results-count'),
     refreshOrders: $('refresh-orders'),
+    resetOrderKpi: $('reset-order-kpi'),
     banquetStats: $('banquet-stats'),
     banquetRequestList: $('banquet-request-list'),
     banquetEmpty: $('banquet-empty'),
@@ -108,6 +109,7 @@
     stockFilter: 'all',
     stockQuery: '',
     orderFilter: 'all',
+    orderArchive: 'active',
     orderQuery: ''
   };
 
@@ -449,6 +451,7 @@
     dom.weekEditor.innerHTML = `
       <div class="week-editor-head" aria-hidden="true"><span>День</span><span>Завтраки</span><span>Обеды</span></div>
       ${rows}`;
+    bindSlotEditorEvents();
   }
 
   function renderOverrideFields(reset = true) {
@@ -458,6 +461,7 @@
       ${slotEditorMarkup('override', null, 'breakfast', overrideDraft.breakfast)}
       ${slotEditorMarkup('override', null, 'lunch', overrideDraft.lunch)}`;
     dom.removeOverride.disabled = !overrideDraft.breakfast.length && !overrideDraft.lunch.length;
+    bindSlotEditorEvents();
   }
 
   function updateSlot(editor, action, dishId) {
@@ -504,6 +508,24 @@
     if (!picker || !picker.value) return;
     const editor = picker.closest('[data-slot-scope]');
     if (editor && updateSlot(editor, 'add', picker.value)) repaintSlot(editor);
+  }
+
+  function bindSlotEditorEvents() {
+    document.querySelectorAll('[data-slot-scope]').forEach((editor) => {
+      editor.querySelectorAll('[data-slot-action]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          handleSlotAction(event);
+        });
+      });
+      editor.querySelectorAll('[data-slot-picker]').forEach((picker) => {
+        picker.addEventListener('change', (event) => {
+          event.stopPropagation();
+          handleSlotChange(event);
+        });
+      });
+    });
   }
 
   function renderWeekSummary() {
@@ -691,31 +713,53 @@
   }
 
   function renderOrders() {
-    const active = state.orders.filter((order) => order.status === 'new' || order.status === 'cooking').length;
-    const ready = state.orders.filter((order) => order.status === 'ready').length;
-    const preorders = state.orders.filter((order) => order.type === 'preorder').length;
+    const activeOrders = state.orders.filter((order) => order.status !== 'done');
+    const completedOrders = state.orders.filter((order) => order.status === 'done');
+    const workCount = activeOrders.filter((order) => order.status === 'new' || order.status === 'cooking').length;
+    const readyCount = activeOrders.filter((order) => order.status === 'ready').length;
+    const preorderCount = activeOrders.filter((order) => order.type === 'preorder').length;
+    const kpiCard = (key, iconName, value, label) => `
+      <button class="stat-card order-kpi${ui.orderArchive === 'active' && ui.orderFilter === key ? ' is-active' : ''}" type="button" data-order-kpi="${key}" aria-pressed="${ui.orderArchive === 'active' && ui.orderFilter === key}">
+        <span class="stat-icon">${icon(iconName)}</span>
+        <span class="stat-copy"><strong>${value}</strong><span>${label}</span></span>
+      </button>`;
+    dom.ordersStats.innerHTML = [
+      kpiCard('work', 'i-clock', workCount, 'Заказов в работе'),
+      kpiCard('ready', 'i-check', readyCount, 'Готовы к выдаче'),
+      kpiCard('preorder', 'i-calendar', preorderCount, 'Предзаказов')
+    ].join('');
 
-    dom.ordersStats.innerHTML = statsMarkup([
-      { icon: 'i-clock', value: active, label: 'заказов в работе' },
-      { icon: 'i-check', value: ready, label: 'готовы к выдаче' },
-      { icon: 'i-calendar', value: preorders, label: 'предзаказов' }
-    ]);
+    document.querySelectorAll('[data-order-archive]').forEach((button) => {
+      const active = button.dataset.orderArchive === ui.orderArchive;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    dom.resetOrderKpi.hidden = ui.orderArchive !== 'active' || ui.orderFilter === 'all';
 
     const query = normalize(ui.orderQuery);
-    const filtered = state.orders
-      .filter((order) => ui.orderFilter === 'all' || order.type === ui.orderFilter)
+    const archiveOrders = ui.orderArchive === 'done' ? completedOrders : activeOrders;
+    const filtered = archiveOrders
+      .filter((order) => {
+        if (ui.orderArchive === 'done' || ui.orderFilter === 'all') return true;
+        if (ui.orderFilter === 'work') return order.status === 'new' || order.status === 'cooking';
+        if (ui.orderFilter === 'ready') return order.status === 'ready';
+        if (ui.orderFilter === 'preorder') return order.type === 'preorder';
+        return true;
+      })
       .filter((order) => !query || normalize(`${order.customer || ''} ${order.phone || ''} ${order.id || ''}`).includes(query))
       .slice()
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.time || '').localeCompare(String(b.time || '')) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
 
-    dom.ordersResultsCount.textContent = `Показано ${filtered.length} из ${state.orders.length} ${plural(state.orders.length, ['заказ', 'заказа', 'заказов'])}`;
+    dom.ordersResultsCount.textContent = `Показано ${filtered.length} из ${archiveOrders.length} ${plural(archiveOrders.length, ['заказ', 'заказа', 'заказов'])}`;
     dom.ordersGroups.hidden = filtered.length === 0;
     dom.ordersEmpty.hidden = filtered.length !== 0;
 
     if (!filtered.length) {
-      dom.ordersEmptyCopy.textContent = state.orders.length
-        ? 'Попробуйте выбрать другой тип или изменить поисковый запрос.'
-        : 'Новые заказы из клиентского приложения появятся здесь автоматически.';
+      dom.ordersEmptyCopy.textContent = ui.orderArchive === 'done'
+        ? 'В архиве пока нет выполненных заказов.'
+        : state.orders.length
+          ? 'Попробуйте выбрать другой показатель или изменить поисковый запрос.'
+          : 'Новые заказы из клиентского приложения появятся здесь автоматически.';
       return;
     }
 
@@ -1039,21 +1083,29 @@
       renderOverrideFields(true);
       window.scrollTo({ top: scrollY, behavior: 'instant' });
     });
-    document.addEventListener('click', handleSlotAction);
-    document.addEventListener('change', handleSlotChange);
 
     dom.refreshOrders.addEventListener('click', () => syncState(true));
 
-    document.querySelectorAll('[data-order-filter]').forEach((button) => {
+    document.querySelectorAll('[data-order-archive]').forEach((button) => {
       button.addEventListener('click', () => {
-        ui.orderFilter = button.dataset.orderFilter;
-        document.querySelectorAll('[data-order-filter]').forEach((item) => {
-          const active = item === button;
-          item.classList.toggle('is-active', active);
-          item.setAttribute('aria-pressed', String(active));
-        });
+        ui.orderArchive = button.dataset.orderArchive === 'done' ? 'done' : 'active';
+        if (ui.orderArchive === 'done') ui.orderFilter = 'all';
         renderOrders();
       });
+    });
+
+    dom.ordersStats.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-order-kpi]');
+      if (!button) return;
+      ui.orderArchive = 'active';
+      ui.orderFilter = button.dataset.orderKpi;
+      renderOrders();
+    });
+
+    dom.resetOrderKpi.addEventListener('click', () => {
+      ui.orderArchive = 'active';
+      ui.orderFilter = 'all';
+      renderOrders();
     });
 
     dom.ordersSearch.addEventListener('input', () => {
@@ -1072,14 +1124,10 @@
     });
 
     $('reset-orders-filters').addEventListener('click', () => {
+      ui.orderArchive = 'active';
       ui.orderFilter = 'all';
       ui.orderQuery = '';
       dom.ordersSearch.value = '';
-      document.querySelectorAll('[data-order-filter]').forEach((button) => {
-        const active = button.dataset.orderFilter === 'all';
-        button.classList.toggle('is-active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
       renderOrders();
       dom.ordersSearch.focus();
     });

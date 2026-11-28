@@ -629,6 +629,10 @@ p {
   content: "";
 }
 
+.order-kpi { width: 100%; color: var(--ink); background: var(--paper); text-align: left; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.order-kpi:hover { border-color: var(--gold); }
+.order-kpi.is-active { background: #f0ddba; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(199, 160, 90, .22), var(--shadow-soft); }
+
 .stat-icon {
   display: grid;
   width: 44px;
@@ -1315,6 +1319,9 @@ p {
 .slot-add-button { min-height: 32px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; color: var(--black); background: var(--gold); border: 1px solid #a77b32; border-radius: 7px; font-size: 8.5px; font-weight: 800; }
 .slot-add-button .icon { width: 12px; height: 12px; }
 .slot-add-button:disabled { opacity: .45; }
+.slot-add-button,
+.slot-remove,
+.slot-add-row select { touch-action: manipulation; }
 
 .form-footer {
   display: flex;

@@ -695,3 +695,29 @@ h3 { font-weight: 700; }
 .switch-track { background: #7a6a56; }
 .modal-backdrop { background: rgba(10, 8, 5, .88); backdrop-filter: none; }
 
+/* Fixed price and quantity controls on narrow screens */
+.dish-bottom,
+.cart-item-bottom { display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; }
+.add-button,
+.card-stepper,
+.qty-control,
+.card-qty-value,
+.card-qty-input,
+.qty-value,
+.qty-input,
+.dish-bottom .price,
+.cart-item-bottom .price { flex-shrink: 0 !important; white-space: nowrap !important; }
+
+@media (max-width: 399px) {
+  .dish-bottom,
+  .cart-item-bottom { gap: 6px !important; }
+  .dish-bottom .price,
+  .cart-item-bottom .price { padding: 2px 5px !important; font-size: 15px !important; }
+  .card-stepper button { width: 25px !important; padding: 0 !important; }
+  .card-qty-value,
+  .card-qty-input { width: 32px !important; min-width: 32px !important; max-width: 32px !important; padding: 0 !important; }
+  .qty-control button { width: 24px !important; padding: 0 !important; }
+  .qty-value,
+  .qty-input { width: 36px !important; min-width: 36px !important; max-width: 36px !important; padding: 0 !important; }
+}
+

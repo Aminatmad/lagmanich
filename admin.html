@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261127-9">
-  <script src="data.js?v=20261127-9" defer></script>
-  <script src="admin.js?v=20261127-9" defer></script>
+  <link rel="stylesheet" href="admin.css?v=20261127-27">
+  <script src="data.js?v=20261127-27" defer></script>
+  <script src="admin.js?v=20261127-27" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Перейти к содержимому</a>
@@ -281,16 +281,16 @@
             <label class="sr-only" for="orders-search">Поиск заказов</label>
             <input id="orders-search" type="search" placeholder="Клиент, телефон или номер заказа…" autocomplete="off">
           </div>
-          <div class="segmented" role="group" aria-label="Тип заказов">
-            <button type="button" class="is-active" data-order-filter="all" aria-pressed="true">Все</button>
-            <button type="button" data-order-filter="current" aria-pressed="false">Текущие</button>
-            <button type="button" data-order-filter="preorder" aria-pressed="false">Предзаказы</button>
+          <div class="segmented" role="group" aria-label="Архив заказов">
+            <button type="button" class="is-active" data-order-archive="active" aria-pressed="true">Активные</button>
+            <button type="button" data-order-archive="done" aria-pressed="false">Выполненные</button>
           </div>
         </div>
         <div class="results-line">
           <p id="orders-results-count" aria-live="polite"></p>
           <div class="results-actions">
             <span class="results-hint">Статусы синхронизируются с клиентским приложением</span>
+            <button class="text-button" type="button" id="reset-order-kpi" hidden>Все активные</button>
             <button class="button button--secondary button--small" type="button" id="refresh-orders">Обновить</button>
           </div>
         </div>
