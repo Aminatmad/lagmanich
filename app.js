@@ -309,7 +309,7 @@
         <div class="fulfillment-card">
           <div class="fulfillment-label">
             <strong>Как получить заказ?</strong>
-            <span>${icon('repeat')} Доступно всегда</span>
+            <span>${icon('clock')} Приём заказов 08:00–20:30</span>
           </div>
           <div class="fulfillment-options">
             <button class="fulfillment-option${state.fulfillment === 'pickup' ? ' active' : ''}" type="button" data-action="set-fulfillment" data-mode="pickup" aria-pressed="${state.fulfillment === 'pickup'}">
