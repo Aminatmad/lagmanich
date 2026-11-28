@@ -677,7 +677,7 @@
     }).join('');
 
     return `
-      <div class="page-intro"><div class="eyebrow">Ваш праздник</div><h1>Банкет</h1><p class="page-subtitle">Соберите меню по порциям — до 60 гостей</p></div>
+      <div class="page-intro"><div class="eyebrow">Ваш праздник</div><h1>Банкет</h1></div>
       <div class="gastro-hero wood-card">
         <img src="images/buffet.png" alt="Восточный двор — гастро-буфет и банкетный зал">
       </div>
@@ -691,6 +691,7 @@
           <div class="form-field"><label for="banquet-duration">Бронирование на</label><select id="banquet-duration" name="duration" required><option value="1">1 час</option><option value="2" selected>2 часа</option><option value="3">3 часа</option><option value="4">4 часа</option><option value="5">5 часов</option></select></div>
           <div class="form-field"><label for="banquet-guests">Количество гостей</label><input id="banquet-guests" name="guests" type="number" min="1" max="60" inputmode="numeric" required value="20" placeholder="До 60"><small class="field-hint">Максимум 60 гостей</small></div>
         </div>
+        <div class="banquet-hall-notice" id="banquet-hall-notice" role="note">${icon('info')}<span>При бронировании до 40 гостей зал работает в обычном режиме (открыт для всех посетителей)</span></div>
         <div class="summary-row total" style="margin-top:13px"><span>Выбранные порции</span><strong id="banquet-estimate">0 ₽</strong></div>
         <div class="form-divider"></div>
         <h2 class="form-section-title">${icon('phone')} Контакты</h2>
@@ -723,6 +724,15 @@
 
   function updateBanquetEstimate() {
     const estimate = document.getElementById('banquet-estimate');
+    const notice = document.getElementById('banquet-hall-notice');
+    const guests = Number((document.getElementById('banquet-guests') || {}).value) || 0;
+    if (notice) {
+      const isPrivate = guests > 40;
+      notice.classList.toggle('is-private', isPrivate);
+      notice.querySelector('span').textContent = isPrivate
+        ? 'При бронировании более 40 гостей зал полностью закрывается для мероприятия (только ваши гости)'
+        : 'При бронировании до 40 гостей зал работает в обычном режиме (открыт для всех посетителей)';
+    }
     if (!estimate) return;
     const portions = Object.values(banquetQuantities).reduce((sum, qty) => sum + qty, 0);
     estimate.textContent = `${S.money(banquetTotal())} · ${portions} ${plural(portions, ['порция', 'порции', 'порций'])}`;
