@@ -525,7 +525,7 @@ h3 { font-weight: 700; }
   .modal-sheet { border-radius: 22px; }
 }
 
-@media (max-width: 370px) {
+@media (max-width: 380px) {
   .view { padding-right: 12px; padding-left: 12px; }
   .filter-wrap { margin-right: -12px; margin-left: -12px; padding-right: 12px; padding-left: 12px; }
   .brand-copy strong { font-size: 21px; }
