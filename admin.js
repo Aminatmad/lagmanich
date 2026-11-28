@@ -20,6 +20,9 @@
     currentAdminAvatar: $('current-admin-avatar'),
     adminSwitch: $('admin-switch'),
     accessNotice: $('access-notice'),
+    adminMainMenuButton: $('admin-add-main-menu'),
+    adminMenuChips: $('admin-menu-chips'),
+    adminMenuSections: $('admin-menu-sections'),
     navOrdersCount: $('nav-orders-count'),
     navBanquetsCount: $('nav-banquets-count'),
     stockStats: $('stock-stats'),
@@ -69,6 +72,10 @@
   ];
 
   const VIEW_META = {
+    menu: {
+      title: 'Управление меню',
+      description: 'Добавляйте, редактируйте и удаляйте блюда основного меню.'
+    },
     stock: {
       title: 'Наличие блюд',
       description: 'Управляйте доступностью меню — изменения сразу видны гостям.'
@@ -119,6 +126,7 @@
   const SLOT_DISH_IDS = new Set(SLOT_CATALOG.map((dish) => dish.id));
   const ui = {
     view: 'stock',
+    adminMenuCategory: '',
     stockFilter: 'all',
     stockQuery: '',
     orderFilter: 'all',
@@ -132,6 +140,8 @@
   let slotModalSelected = new Set();
   let slotModalQuery = '';
   let buffetActiveSlot = 'breakfast';
+  let adminMainMenuModal = null;
+  let adminMainMenuDelete = null;
 
   let state = Store.loadState();
   let lastStateSignature = JSON.stringify(state);
@@ -209,6 +219,17 @@
     if (dish.category === 'zagotovki' || dish.id.startsWith('semi-')) return 'Полуфабрикаты';
     const category = Data.categories.find((item) => item.id === dish.category);
     return category ? category.title : 'Меню';
+  }
+
+  function slug(value) {
+    return String(value || '').toLocaleLowerCase('ru-RU').replace(/[^a-zа-яё0-9]+/gi, '-').replace(/^-|-$/g, '');
+  }
+
+  function mainMenuImage(category) {
+    if (category === 'Манты') return 'assets/food/manti.svg';
+    if (category === 'Салаты') return 'assets/food/salad.svg';
+    if (category === 'Фирменные блюда') return 'assets/food/plov.svg';
+    return 'assets/food/lagman.svg';
   }
 
   function normalizeDishIds(value) {
@@ -343,6 +364,138 @@
     if (window.innerWidth <= 900) {
       window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
+  }
+
+  function renderAdminMainMenu() {
+    const categories = Object.keys(state.mainMenu || {});
+    if (!categories.includes(ui.adminMenuCategory)) ui.adminMenuCategory = categories[0] || '';
+    dom.adminMenuChips.innerHTML = categories.map((category) => `
+      <button class="admin-menu-chip${ui.adminMenuCategory === category ? ' is-active' : ''}" type="button" data-admin-menu-filter="${escapeHtml(category)}" data-target="admin-main-${slug(category)}">${escapeHtml(category)}</button>`).join('');
+    dom.adminMenuSections.innerHTML = categories.map((category) => {
+      const items = state.mainMenu[category] || [];
+      return `
+        <section class="admin-main-menu-section" id="admin-main-${slug(category)}">
+          <div class="admin-main-menu-heading"><h2>${escapeHtml(category)}</h2><span>${items.length} ${plural(items.length, ['блюдо', 'блюда', 'блюд'])}</span></div>
+          <div class="admin-main-menu-grid">
+            ${items.map((item, index) => `
+              <article class="admin-main-menu-card">
+                ${dishPhoto({ name: item.name, image: item.image || mainMenuImage(category) }, 'admin-main-menu-photo')}
+                <div class="admin-main-menu-copy">
+                  <h3>${escapeHtml(item.name)}</h3>
+                  <p>${escapeHtml(item.description || '')}</p>
+                  <div class="admin-main-menu-meta"><span>${escapeHtml(item.weight)}</span><strong>${escapeHtml(item.price)}</strong></div>
+                  <div class="admin-main-menu-actions">
+                    <button class="admin-main-menu-edit" type="button" data-admin-main-menu-action="edit" data-category="${escapeHtml(category)}" data-index="${index}" aria-label="Редактировать ${escapeHtml(item.name)}">${icon('i-edit')}<span>Редактировать</span></button>
+                    <button class="admin-main-menu-delete" type="button" data-admin-main-menu-action="delete" data-category="${escapeHtml(category)}" data-id="${escapeHtml(item.id)}" data-name="${escapeHtml(item.name)}" aria-label="Удалить ${escapeHtml(item.name)}">${icon('i-close')}</button>
+                  </div>
+                </div>
+              </article>`).join('')}
+          </div>
+        </section>`;
+    }).join('');
+  }
+
+  function closeAdminMainMenuModal() {
+    adminMainMenuModal = null;
+    adminMainMenuDelete = null;
+    dom.adminModalRoot.innerHTML = '';
+    document.body.style.overflow = '';
+  }
+
+  function renderAdminMainMenuModal() {
+    if (adminMainMenuDelete) {
+      dom.adminModalRoot.innerHTML = `
+        <div class="admin-modal-backdrop">
+          <div class="admin-modal-sheet admin-confirm-sheet" role="dialog" aria-modal="true">
+            <header class="admin-modal-header"><div><p class="section-kicker">Удаление блюда</p><h2>Удалить «${escapeHtml(adminMainMenuDelete.name)}»?</h2></div><button class="admin-modal-close" type="button" data-admin-main-close aria-label="Закрыть">${icon('i-close')}</button></header>
+            <div class="admin-modal-body"><p class="admin-confirm-copy">Блюдо исчезнет из клиентского меню. Это действие нельзя отменить.</p></div>
+            <footer class="admin-modal-footer"><span></span><div><button class="button button--secondary" type="button" data-admin-main-close>Нет</button><button class="button button--primary" type="button" data-admin-main-delete-confirm>Да, удалить</button></div></footer>
+          </div>
+        </div>`;
+      document.body.style.overflow = 'hidden';
+      return;
+    }
+    if (!adminMainMenuModal) {
+      dom.adminModalRoot.innerHTML = '';
+      document.body.style.overflow = '';
+      return;
+    }
+    const context = adminMainMenuModal;
+    const categories = Object.keys(state.mainMenu || {});
+    const item = context.item || { name: '', price: '', weight: '', description: '' };
+    dom.adminModalRoot.innerHTML = `
+      <div class="admin-modal-backdrop">
+        <div class="admin-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="admin-main-menu-title">
+          <header class="admin-modal-header"><div><p class="section-kicker">Основное меню</p><h2 id="admin-main-menu-title">${context.mode === 'edit' ? 'Редактировать блюдо' : 'Добавить блюдо'}</h2></div><button class="admin-modal-close" type="button" data-admin-main-close aria-label="Закрыть">${icon('i-close')}</button></header>
+          <form class="admin-main-menu-form" id="admin-main-menu-form">
+            <div class="admin-modal-body">
+              <div class="form-grid">
+                <label class="field field--full"><span>Категория</span><select name="category" required>${categories.map((category) => `<option value="${escapeHtml(category)}" ${category === context.category ? 'selected' : ''}>${escapeHtml(category)}</option>`).join('')}</select></label>
+                <label class="field field--full"><span>Название</span><input name="name" required maxlength="120" value="${escapeHtml(item.name)}" placeholder="Название блюда"></label>
+                <label class="field"><span>Цена, ₽</span><input name="price" type="number" min="1" required value="${escapeHtml(String(item.price).replace(/\D/g, ''))}" placeholder="299"></label>
+                <label class="field"><span>Вес</span><input name="weight" required maxlength="40" value="${escapeHtml(item.weight)}" placeholder="550 г"></label>
+                <label class="field field--full"><span>Описание</span><textarea name="description" maxlength="500" placeholder="Состав и описание блюда">${escapeHtml(item.description || '')}</textarea></label>
+              </div>
+            </div>
+            <footer class="admin-modal-footer"><span></span><div><button class="button button--secondary" type="button" data-admin-main-close>Отмена</button><button class="button button--primary" type="submit">Сохранить</button></div></footer>
+          </form>
+        </div>
+      </div>`;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function openAdminMainMenuModal(mode, category, item) {
+    adminMainMenuDelete = null;
+    adminMainMenuModal = { mode, category, item: item ? { ...item } : null };
+    renderAdminMainMenuModal();
+  }
+
+  function saveAdminMainMenuForm(form) {
+    if (!adminMainMenuModal) return;
+    const data = new FormData(form);
+    const category = String(data.get('category') || '').trim();
+    const name = String(data.get('name') || '').trim();
+    const weight = String(data.get('weight') || '').trim();
+    const description = String(data.get('description') || '').trim();
+    const price = Number(data.get('price'));
+    if (!category || !name || !weight || !Number.isFinite(price) || price <= 0) {
+      showToast('Заполните название, цену, вес и категорию.', 'error');
+      return;
+    }
+    const mainMenu = { ...state.mainMenu };
+    const context = adminMainMenuModal;
+    if (context.mode === 'edit' && context.item) {
+      const originalCategory = context.category;
+      const updated = { ...context.item, name, weight, description, price: `${price} ₽`, image: mainMenuImage(category) };
+      mainMenu[originalCategory] = (mainMenu[originalCategory] || []).filter((item) => item.id !== context.item.id);
+      if (originalCategory !== category) {
+        mainMenu[category] = [...(mainMenu[category] || []), updated];
+      } else {
+        const index = (mainMenu[category] || []).findIndex((item) => item.id === context.item.id);
+        if (index >= 0) mainMenu[category][index] = updated;
+        else mainMenu[category].push(updated);
+      }
+    } else {
+      const item = { id: `main-${Date.now()}`, name, weight, description, price: `${price} ₽`, image: mainMenuImage(category) };
+      mainMenu[category] = [...(mainMenu[category] || []), item];
+    }
+    ui.adminMenuCategory = category;
+    persist({ ...state, mainMenu }, context.mode === 'edit' ? 'Блюдо обновлено.' : 'Блюдо добавлено.');
+    closeAdminMainMenuModal();
+  }
+
+  function openAdminMainMenuDelete(category, id, name) {
+    adminMainMenuModal = null;
+    adminMainMenuDelete = { category, id, name };
+    renderAdminMainMenuModal();
+  }
+
+  function confirmAdminMainMenuDelete() {
+    if (!adminMainMenuDelete) return;
+    const { category, id } = adminMainMenuDelete;
+    const mainMenu = { ...state.mainMenu, [category]: (state.mainMenu[category] || []).filter((item) => item.id !== id) };
+    persist({ ...state, mainMenu }, 'Блюдо удалено.');
+    closeAdminMainMenuModal();
   }
 
   function renderStock() {
@@ -1178,6 +1331,7 @@
   function renderAll() {
     renderIdentity();
     renderViewState();
+    renderAdminMainMenu();
     renderStock();
     renderBuffet();
     renderOrders();
@@ -1192,6 +1346,26 @@
     });
 
     dom.adminSwitch.addEventListener('change', () => switchAdmin(dom.adminSwitch.value));
+
+    dom.adminMainMenuButton.addEventListener('click', () => openAdminMainMenuModal('add', ui.adminMenuCategory, null));
+    dom.adminMenuChips.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-admin-menu-filter]');
+      if (!button) return;
+      ui.adminMenuCategory = button.dataset.adminMenuFilter;
+      document.querySelectorAll('[data-admin-menu-filter]').forEach((chip) => chip.classList.toggle('is-active', chip === button));
+      const target = document.getElementById(button.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    dom.adminMenuSections.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-admin-main-menu-action]');
+      if (!button) return;
+      const category = button.dataset.category;
+      if (button.dataset.adminMainMenuAction === 'edit') {
+        const item = (state.mainMenu[category] || [])[Number(button.dataset.index)];
+        if (item) openAdminMainMenuModal('edit', category, item);
+      }
+      if (button.dataset.adminMainMenuAction === 'delete') openAdminMainMenuDelete(category, button.dataset.id, button.dataset.name);
+    });
 
     document.querySelectorAll('[data-stock-filter]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -1240,6 +1414,14 @@
     dom.adminModalRoot.addEventListener('click', (event) => {
       if (event.target.closest('[data-slot-modal-close]')) closeSlotModal();
       if (event.target.closest('[data-slot-modal-save]')) saveSlotModal();
+      if (event.target.closest('[data-admin-main-close]')) closeAdminMainMenuModal();
+      if (event.target.closest('[data-admin-main-delete-confirm]')) confirmAdminMainMenuDelete();
+    });
+    document.addEventListener('submit', (event) => {
+      if (event.target.id === 'admin-main-menu-form') {
+        event.preventDefault();
+        saveAdminMainMenuForm(event.target);
+      }
     });
     dom.adminModalRoot.addEventListener('input', (event) => {
       if (event.target.id === 'slot-modal-search') {
@@ -1256,6 +1438,7 @@
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && slotModalContext) closeSlotModal();
+      if (event.key === 'Escape' && (adminMainMenuModal || adminMainMenuDelete)) closeAdminMainMenuModal();
     });
 
     dom.refreshOrders.addEventListener('click', () => syncState(true));

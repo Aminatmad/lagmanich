@@ -9,9 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261127-37">
-  <script src="data.js?v=20261127-37" defer></script>
-  <script src="admin.js?v=20261127-37" defer></script>
+  <link rel="stylesheet" href="admin.css?v=20261127-39">
+  <script src="mainMenuData.js?v=20261127-39" defer></script>
+  <script src="data.js?v=20261127-39" defer></script>
+  <script src="admin.js?v=20261127-39" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Перейти к содержимому</a>
@@ -25,6 +26,9 @@
     <symbol id="i-stock" viewBox="0 0 24 24">
       <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
       <path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12.1V21M8 5.2l8 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M5 3v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V3M8 3v18M16 3v18M3 7h18M3 17h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
     </symbol>
     <symbol id="i-buffet" viewBox="0 0 24 24">
       <path d="M7 3v7M4 3v5a3 3 0 0 0 6 0V3M7 11v10M16 3c-2 2-3 5-3 8h4V3h-1ZM17 11v10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -104,6 +108,10 @@
 
     <nav class="main-nav" aria-label="Разделы панели">
       <p class="nav-caption">Управление кафе</p>
+      <button class="nav-item" type="button" data-view="menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        <span>Меню</span>
+      </button>
       <button class="nav-item is-active" type="button" data-view="stock" aria-current="page">
         <svg class="icon" aria-hidden="true"><use href="#i-stock"></use></svg>
         <span>Сток</span>
@@ -174,6 +182,15 @@
         <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
         <p>Вы вошли как администратор. Управление составом команды доступно только владельцу.</p>
       </div>
+
+      <section class="view" id="view-menu" aria-labelledby="page-title" hidden>
+        <div class="admin-menu-toolbar">
+          <div><p class="section-kicker">Основное меню</p><h2>Управление блюдами</h2><p>Добавляйте, редактируйте и удаляйте блюда. Изменения сразу видны гостям.</p></div>
+          <button class="button button--primary" type="button" id="admin-add-main-menu"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Добавить блюдо</button>
+        </div>
+        <div class="admin-menu-chip-panel" id="admin-menu-chips" aria-label="Категории меню"></div>
+        <div id="admin-menu-sections"></div>
+      </section>
 
       <section class="view is-active" id="view-stock" aria-labelledby="page-title">
         <div class="stats-grid" id="stock-stats"></div>

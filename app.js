@@ -16,6 +16,7 @@
   let activeModal = null;
   let scheduleContext = null;
   let gastroItemContext = null;
+  let mainItemContext = null;
   let orderDetailId = null;
   let suppressStockToast = false;
   let lastStockSignature = stockSignature(state);
@@ -40,6 +41,14 @@
   const MENU_DAYS = Object.keys(MENU_DATA);
   const MENU_CATEGORIES = MENU_DAYS.length ? Object.keys(MENU_DATA[MENU_DAYS[0]]) : [];
 
+  function mainMenuImage(category) {
+    if (category === 'Манты') return 'assets/food/manti.svg';
+    if (category === 'Салаты') return 'assets/food/salad.svg';
+    if (category === 'Фирменные блюда') return 'assets/food/plov.svg';
+    if (category === 'Супы' || category === 'Лапша на бульоне') return 'assets/food/lagman.svg';
+    return 'assets/food/lagman.svg';
+  }
+
   function gastroMenuImage(category) {
     if (category === 'Гарнир') return 'assets/food/plov.svg';
     if (category === 'Салат') return 'assets/food/salad.svg';
@@ -61,6 +70,13 @@
   function getPageFromHash() {
     const page = (window.location.hash || '#menu').replace('#', '');
     return ['menu', 'gastro', 'banquet', 'cart', 'profile'].includes(page) ? page : 'menu';
+  }
+
+  function slug(value) {
+    return String(value || '')
+      .toLocaleLowerCase('ru-RU')
+      .replace(/[^a-zа-яё0-9]+/gi, '-')
+      .replace(/^-|-$/g, '');
   }
 
   function esc(value) {
@@ -211,14 +227,14 @@
 
   function updateMenuScrollSpy() {
     if (currentPage !== 'menu' || Date.now() < filterScrollLockUntil) return;
-    const ids = [...D.categories.map((category) => category.id), 'zagotovki'];
+    const ids = Object.keys(state.mainMenu || {});
     const threshold = 175;
     let current = 'all';
     ids.forEach((id) => {
-      const section = document.getElementById(`category-${id}`);
+      const section = document.getElementById(`main-category-${slug(id)}`);
       if (section && section.getBoundingClientRect().top <= threshold) current = id;
     });
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) current = 'zagotovki';
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8 && ids.length) current = ids[ids.length - 1];
     if (current !== activeFilter) setActiveFilter(current, false);
   }
 
@@ -294,21 +310,50 @@
       </article>`;
   }
 
+  function mainMenuDish(category, item) {
+    return {
+      id: item.id,
+      name: item.name,
+      price: Number(String(item.price).replace(/\D/g, '')) || 0,
+      priceText: item.price,
+      weight: item.weight,
+      description: item.description || '',
+      image: mainMenuImage(category),
+      category
+    };
+  }
+
+  function renderMainMenuCard(category, item, index) {
+    const dish = mainMenuDish(category, item);
+    return `
+      <article class="main-menu-card wood-card" role="button" tabindex="0" data-action="open-main-item" data-category="${esc(category)}" data-index="${index}" aria-label="Подробнее о блюде ${esc(item.name)}">
+        <div class="main-menu-photo">${foodImage(dish)}<span class="photo-badge">${esc(item.weight)}</span></div>
+        <div class="main-menu-body">
+          <h3>${esc(item.name)}</h3>
+          <p>${esc(item.description)}</p>
+          <div class="main-menu-bottom">
+            <span class="price">${esc(item.price)}</span>
+            <button class="add-button" type="button" data-action="add-main-menu" data-category="${esc(category)}" data-index="${index}" aria-label="Добавить ${esc(item.name)}">${icon('plus')}</button>
+          </div>
+        </div>
+      </article>`;
+  }
+
   function renderMenu() {
+    const categories = Object.keys(state.mainMenu || {});
     const filters = [
       { id: 'all', label: 'Всё меню', target: 'menu-top' },
-      ...D.categories.map((category) => ({ id: category.id, label: category.title, target: `category-${category.id}` })),
-      { id: 'zagotovki', label: 'Полуфабрикаты', target: 'category-zagotovki' }
+      ...categories.map((category) => ({ id: category, label: category, target: `main-category-${slug(category)}` }))
     ];
-    const sections = D.categories.map((category) => {
-      const items = D.dishes.filter((dish) => dish.category === category.id);
+    const sections = categories.map((category) => {
+      const items = state.mainMenu[category] || [];
       return `
-        <section class="dish-section" id="category-${category.id}" data-category="${category.id}">
+        <section class="dish-section main-menu-section" id="main-category-${slug(category)}" data-category="${esc(category)}">
           <div class="section-heading">
-            <div><h2>${esc(category.title)}</h2><p>${esc(category.subtitle)}</p></div>
+            <div><h2>${esc(category)}</h2></div>
             <span class="count">${S.pad(items.length)}</span>
           </div>
-          <div class="dish-grid">${items.map(renderDishCard).join('')}</div>
+          <div class="main-menu-grid">${items.map((item, index) => renderMainMenuCard(category, item, index)).join('')}</div>
         </section>`;
     }).join('');
 
@@ -357,14 +402,6 @@
       </div>
 
       ${sections}
-
-      <section class="prep-section wood-card" id="category-zagotovki">
-        <div class="prep-heading">
-          <span class="prep-icon">${icon('home')}</span>
-          <div><h2>Полуфабрикаты</h2><p>Заготовки · доступны всегда для покупки домой</p></div>
-        </div>
-        <div class="dish-grid">${D.semiFinished.map(renderDishCard).join('')}</div>
-      </section>
 
       <div class="menu-footnote">${icon('fire')} Готовим после вашего заказа — так вкуснее</div>
       <div class="menu-bottom-space" aria-hidden="true"></div>`;
@@ -878,6 +915,19 @@
       </div>`;
   }
 
+  function renderMainItemModal() {
+    if (!mainItemContext) return '';
+    const dish = mainItemContext;
+    return `
+      <div class="modal-header"><h2>${esc(dish.name)}</h2><button class="modal-close" type="button" data-action="close-modal" aria-label="Закрыть">${icon('x')}</button></div>
+      <div class="modal-body gastro-item-modal-body">
+        <div class="gastro-item-modal-photo">${foodImage(dish)}<span class="photo-badge">${esc(dish.weight)}</span></div>
+        <div class="gastro-item-modal-info"><span>${esc(dish.category)} · ${esc(dish.weight)}</span><strong>${esc(dish.priceText)}</strong></div>
+        <p class="gastro-item-description">${esc(dish.description || 'Традиционное восточное блюдо, приготовленное по домашнему рецепту')}</p>
+        <button class="primary-button full-width" type="button" data-action="add-main-modal">Добавить в корзину ${icon('plus')}</button>
+      </div>`;
+  }
+
   function renderGastroItemModal() {
     if (!gastroItemContext) return '';
     const dish = gastroItemContext;
@@ -896,10 +946,11 @@
     let content = '';
     if (activeModal === 'schedule') content = renderScheduleModal();
     if (activeModal === 'gastro-item') content = renderGastroItemModal();
+    if (activeModal === 'main-item') content = renderMainItemModal();
     if (activeModal === 'checkout') content = renderCheckoutModal();
     if (activeModal === 'success') content = renderSuccessModal(successOrderIds);
     if (activeModal === 'order-details') content = renderOrderDetailsModal();
-    modalRoot.innerHTML = content ? `<div class="modal-backdrop"><div class="modal-sheet${activeModal === 'gastro-item' ? ' gastro-item-modal' : ''}" role="dialog" aria-modal="true">${content}</div></div>` : '';
+    modalRoot.innerHTML = content ? `<div class="modal-backdrop"><div class="modal-sheet${activeModal === 'gastro-item' || activeModal === 'main-item' ? ' gastro-item-modal' : ''}" role="dialog" aria-modal="true">${content}</div></div>` : '';
     document.body.style.overflow = activeModal && content ? 'hidden' : '';
   }
 
@@ -919,6 +970,7 @@
     activeModal = null;
     scheduleContext = null;
     gastroItemContext = null;
+    mainItemContext = null;
     orderDetailId = null;
     modalRoot.innerHTML = '';
     document.body.style.overflow = '';
@@ -1137,6 +1189,26 @@
       document.querySelectorAll('.banquet-filter-wrap .filter-chip').forEach((chip) => chip.classList.toggle('active', chip.dataset.filter === banquetActiveFilter));
       const target = document.getElementById(button.dataset.target);
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (action === 'open-main-item') {
+      const item = (state.mainMenu[button.dataset.category] || [])[Number(button.dataset.index)];
+      if (item) {
+        mainItemContext = mainMenuDish(button.dataset.category, item);
+        openModal('main-item');
+      }
+    }
+
+    if (action === 'add-main-menu') {
+      event.stopPropagation();
+      const item = (state.mainMenu[button.dataset.category] || [])[Number(button.dataset.index)];
+      if (item) addToCart(mainMenuDish(button.dataset.category, item));
+    }
+
+    if (action === 'add-main-modal') {
+      event.stopPropagation();
+      if (mainItemContext) addToCart(mainItemContext);
+      closeModal();
     }
 
     if (action === 'add-dish') {
@@ -1397,6 +1469,10 @@
       event.target.blur();
     }
     if (event.key === 'Enter' && event.target.matches('[data-action="open-gastro-item"]')) {
+      event.preventDefault();
+      event.target.click();
+    }
+    if (event.key === 'Enter' && event.target.matches('[data-action="open-main-item"]')) {
       event.preventDefault();
       event.target.click();
     }

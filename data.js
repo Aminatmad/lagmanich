@@ -216,6 +216,20 @@
 
   const existingDishIds = new Set([...dishes, ...semiFinished, ...buffetDishes].map((dish) => dish.id));
   const allDishes = [...dishes, ...semiFinished, ...buffetDishes, ...banquetDishes.filter((dish) => !existingDishIds.has(dish.id))];
+
+  function buildMainMenu() {
+    const source = window.MainMenuData || {};
+    const result = {};
+    Object.entries(source).forEach(([category, items], categoryIndex) => {
+      result[category] = (items || []).map((item, itemIndex) => ({
+        ...item,
+        id: `main-${categoryIndex}-${itemIndex}`
+      }));
+    });
+    return result;
+  }
+
+  const initialMainMenu = buildMainMenu();
   const STORAGE_KEY = 'lagmanich_state_v2';
   const listeners = new Set();
   const broadcast = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lagmanich-live') : null;
@@ -244,6 +258,7 @@
     return {
       version: 2,
       cart: [],
+      mainMenu: initialMainMenu,
       lastOrderId: null,
       orders: [
         {
@@ -297,6 +312,7 @@
       return {
         ...initial,
         ...parsed,
+        mainMenu: parsed.mainMenu && typeof parsed.mainMenu === 'object' ? parsed.mainMenu : initial.mainMenu,
         profile: { ...initial.profile, ...(parsed.profile || {}), notifications: { ...initial.profile.notifications, ...((parsed.profile || {}).notifications || {}) } },
         stock: { ...initial.stock, ...(parsed.stock || {}) },
         weeklyMenu: { ...initial.weeklyMenu, ...(parsed.weeklyMenu || {}) },
