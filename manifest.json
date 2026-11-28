@@ -1,0 +1,25 @@
+{
+  "name": "Лагманыч — узбекская кухня",
+  "short_name": "Лагманыч",
+  "description": "Меню, гастро-буфет, банкеты и доставка кафе «Лагманыч».",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a110b",
+  "theme_color": "#1a110b",
+  "icons": [
+    {
+      "src": "images/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

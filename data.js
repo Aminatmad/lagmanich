@@ -289,7 +289,10 @@
     const initial = createInitialState();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return initial;
+      if (!raw) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+        return initial;
+      }
       const parsed = JSON.parse(raw);
       return {
         ...initial,

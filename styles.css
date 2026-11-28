@@ -66,16 +66,7 @@ img { display: block; max-width: 100%; }
   box-shadow: 0 5px 18px rgba(26, 16, 7, .17);
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brand-mark {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--gold);
-  border-radius: 50%;
-  color: var(--gold);
-}
-.brand-mark .icon { width: 27px; height: 27px; stroke-width: 1.4; }
+.brand-logo { display: block; width: auto; height: 64px; max-width: 72px; flex: 0 0 auto; object-fit: contain; border-radius: 50%; }
 .brand-copy { display: flex; flex-direction: column; line-height: 1; }
 .brand-copy strong { font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; font-weight: 700; letter-spacing: 2.2px; }
 .brand-copy small { margin-top: 6px; color: #c9ab72; font-size: 7.5px; font-weight: 700; letter-spacing: 2.6px; }
@@ -322,22 +313,32 @@ h3 { font-weight: 700; }
 .day-button.is-today em { background: var(--gold-deep); }
 .day-button.active.is-today em { background: var(--black); }
 
-.gastro-list { display: grid; gap: 16px; }
+.gastro-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 15px; padding-bottom: 2px; scrollbar-width: none; }
+.gastro-tabs::-webkit-scrollbar { display: none; }
+.gastro-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .gastro-slot + .gastro-slot { margin-top: 24px; }
 .slot-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 11px; }
 .slot-heading h2 { margin: 0; color: var(--gold-light); font-size: 27px; }
 .slot-heading span { color: #d3b47a; font-size: 9px; font-weight: 700; }
+.gastro-empty { grid-column: 1 / -1; margin: 0; padding: 22px; color: #d3b47a; background: var(--black-soft); border: 1px solid var(--gold); border-radius: 12px; font-size: 10px; text-align: center; }
 .gastro-card { overflow: hidden; }
-.gastro-photo { position: relative; height: 190px; overflow: hidden; background: #b79762; }
+.gastro-photo { position: relative; height: 128px; overflow: hidden; background: #b79762; }
 .gastro-photo img { width: 100%; height: 100%; object-fit: cover; }
 .gastro-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17, 16, 13, .05), transparent 40%, rgba(17, 16, 13, .25)); pointer-events: none; }
-.gastro-time { position: absolute; top: 12px; left: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 7px 9px; color: var(--gold); background: var(--black); border: 1px solid rgba(200, 163, 95, .7); border-radius: 7px; font-size: 9px; font-weight: 800; }
-.gastro-time .icon { width: 13px; height: 13px; }
-.gastro-body { padding: 15px; }
-.gastro-body h3 { margin-bottom: 4px; font-size: 29px; line-height: 1; }
-.gastro-body p { margin-bottom: 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.gastro-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.gastro-bottom .price { font-size: 22px; }
+.gastro-time { position: absolute; top: 8px; left: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px; color: var(--gold); background: var(--black); border: 1px solid rgba(200, 163, 95, .7); border-radius: 6px; font-size: 7.5px; font-weight: 800; }
+.gastro-time .icon { width: 11px; height: 11px; }
+.gastro-body { padding: 10px; }
+.gastro-body .eyebrow,
+.gastro-body p,
+.gastro-body .dish-tags { display: none; }
+.gastro-body h3 { min-height: 42px; margin-bottom: 8px; font-size: 21px; line-height: 1; }
+.gastro-bottom { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.gastro-bottom .price { font-size: 18px; }
+.gastro-bottom .primary-button { width: 100%; min-height: 34px; padding: 7px 8px; font-size: 9px; }
+.gastro-bottom .primary-button .icon { width: 14px; height: 14px; }
+@media (min-width: 500px) {
+  .gastro-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .primary-button, .secondary-button, .text-button {
   min-height: 43px;
   display: inline-flex;
@@ -392,11 +393,11 @@ h3 { font-weight: 700; }
 .summary-detail { max-width: 68%; text-align: right; line-height: 1.4; }
 .banquet-menu-heading { margin: 29px 2px 4px; scroll-margin-top: 145px; }
 .banquet-cart { margin: 17px 0; padding: 15px; }
-.banquet-cart-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 13px; }
-.banquet-cart-heading > div { min-width: 0; flex: 1; }
-.banquet-cart-heading h2 { margin-bottom: 2px; color: var(--black); font-size: 26px; }
+.banquet-cart-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 10px; min-width: 0; margin-bottom: 13px; }
+.banquet-cart-heading > div { min-width: 0; flex: 1 1 auto; }
+.banquet-cart-heading h2 { overflow: hidden; margin-bottom: 2px; color: var(--black); font-size: 24px; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
 .banquet-cart-heading p { margin: 0; color: var(--black); font-size: 9px; }
-.banquet-cart-heading > .price { flex: 0 0 auto; }
+.banquet-cart-heading > .price { position: static; z-index: auto; flex: 0 0 auto; margin-left: auto; }
 .banquet-cart.is-empty { padding: 14px; }
 .banquet-cart.is-empty .banquet-cart-heading { margin-bottom: 0; }
 .banquet-cart-list { display: grid; gap: 8px; }
@@ -719,5 +720,13 @@ h3 { font-weight: 700; }
   .qty-control button { width: 24px !important; padding: 0 !important; }
   .qty-value,
   .qty-input { width: 36px !important; min-width: 36px !important; max-width: 36px !important; padding: 0 !important; }
+  .gastro-photo { height: 104px; }
+  .gastro-body { padding: 8px; }
+  .gastro-body h3 { min-height: 38px; font-size: 19px; }
+  .gastro-bottom .primary-button { min-height: 32px; padding: 6px; font-size: 8.5px; }
+  .banquet-cart-heading { gap: 6px; }
+  .banquet-cart-heading .prep-icon { width: 34px; height: 34px; }
+  .banquet-cart-heading h2 { font-size: 20px; }
+  .banquet-cart-heading > .price { padding: 3px 6px; font-size: 14px; }
 }
 

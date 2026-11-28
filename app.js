@@ -19,6 +19,7 @@
   let lastStockSignature = stockSignature(state);
   let banquetQuantities = { ...(state.banquetCart || {}) };
   let banquetActiveFilter = 'all';
+  let gastroActiveSlot = 'breakfast';
   let editingCartKey = null;
   let editingMenuDishId = null;
   let editingBanquetDishId = null;
@@ -451,13 +452,14 @@
         <div><strong>${formatLongDate(selectedDate)}${dayMenu.hasOverride ? ' · изменённое меню' : ''}</strong><p>Завтраки — 09:00–11:00. Обеды и основное меню — 11:00–17:00. Вне интервала доступен предзаказ на подходящее время.</p></div>
       </div>
 
-      <div class="gastro-slot">
-        <div class="slot-heading"><h2>Завтраки</h2><span>09:00 — 11:00</span></div>
-        <div class="gastro-list">${dayMenu.breakfast.map((id) => renderGastroCard(id, 'breakfast', selectedDate)).join('')}</div>
+      <div class="gastro-tabs" role="tablist" aria-label="Приём пищи">
+        <button class="filter-chip${gastroActiveSlot === 'breakfast' ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroActiveSlot === 'breakfast'}" data-action="gastro-slot" data-slot="breakfast">Завтраки</button>
+        <button class="filter-chip${gastroActiveSlot === 'lunch' ? ' active' : ''}" type="button" role="tab" aria-selected="${gastroActiveSlot === 'lunch'}" data-action="gastro-slot" data-slot="lunch">Обеды</button>
       </div>
+
       <div class="gastro-slot">
-        <div class="slot-heading"><h2>Обеды</h2><span>11:00 — 17:00</span></div>
-        <div class="gastro-list">${dayMenu.lunch.map((id) => renderGastroCard(id, 'lunch', selectedDate)).join('')}</div>
+        <div class="slot-heading"><h2>${gastroActiveSlot === 'breakfast' ? 'Завтраки' : 'Обеды'}</h2><span>${gastroActiveSlot === 'breakfast' ? '09:00 — 11:00' : '11:00 — 17:00'}</span></div>
+        <div class="gastro-list">${(dayMenu[gastroActiveSlot] || []).map((id) => renderGastroCard(id, gastroActiveSlot, selectedDate)).join('') || '<p class="gastro-empty">В этот день блюда пока не добавлены.</p>'}</div>
       </div>
 
       <div class="menu-footnote">${icon('info')} Каждый понедельник — одинаковое циклическое меню</div>`;
@@ -1109,6 +1111,11 @@
 
     if (action === 'scroll-banquet-form') {
       document.getElementById('banquet-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (action === 'gastro-slot') {
+      gastroActiveSlot = button.dataset.slot === 'lunch' ? 'lunch' : 'breakfast';
+      renderView();
     }
 
     if (action === 'add-gastro') handleGastroAdd(button.dataset.id, button.dataset.type, button.dataset.date);

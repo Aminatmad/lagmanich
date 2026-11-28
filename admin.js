@@ -54,6 +54,7 @@
     newAdminName: $('new-admin-name'),
     newAdminPhone: $('new-admin-phone'),
     newAdminRole: $('new-admin-role'),
+    adminModalRoot: $('admin-modal-root'),
     toastRegion: $('toast-region')
   };
 
@@ -104,6 +105,18 @@
   };
 
   const BUFFET_IDS = new Set(Data.buffetDishes.map((dish) => dish.id));
+  const SLOT_GROUPS = [
+    ...Data.categories.map((category) => ({
+      label: category.title,
+      dishes: Data.dishes.filter((dish) => dish.category === category.id)
+    })),
+    { label: 'Полуфабрикаты', dishes: Data.semiFinished },
+    { label: 'Гастро-буфет', dishes: Data.buffetDishes }
+  ];
+  const SLOT_CATALOG = Array.from(new Map(
+    SLOT_GROUPS.flatMap((group) => group.dishes).map((dish) => [dish.id, dish])
+  ).values());
+  const SLOT_DISH_IDS = new Set(SLOT_CATALOG.map((dish) => dish.id));
   const ui = {
     view: 'stock',
     stockFilter: 'all',
@@ -115,6 +128,10 @@
 
   let weeklyDraft = {};
   let overrideDraft = { breakfast: [], lunch: [] };
+  let slotModalContext = null;
+  let slotModalSelected = new Set();
+  let slotModalQuery = '';
+  let buffetActiveSlot = 'breakfast';
 
   let state = Store.loadState();
   let lastStateSignature = JSON.stringify(state);
@@ -256,7 +273,7 @@
     `;
     dom.toastRegion.appendChild(toast);
 
-    let timer = window.setTimeout(removeToast, toastType === 'error' ? 5600 : 3600);
+    let timer = window.setTimeout(removeToast, toastType === 'error' ? 6000 : 4500);
     function removeToast() {
       window.clearTimeout(timer);
       if (!toast.isConnected) return;
@@ -407,10 +424,151 @@
     };
   }
 
+  function slotTarget(context) {
+    if (!context) return null;
+    return context.scope === 'week' ? weeklyDraft[context.dayIndex] : overrideDraft;
+  }
+
+  function slotModalListMarkup() {
+    if (!slotModalContext) return '';
+    const target = slotTarget(slotModalContext);
+    const selected = target ? target[slotModalContext.slot] || [] : [];
+    const query = normalize(slotModalQuery);
+    const available = SLOT_CATALOG.filter((dish) => !selected.includes(dish.id));
+    const filtered = available.filter((dish) => !query || normalize(`${dish.name} ${categoryName(dish)} ${(dish.tags || []).join(' ')}`).includes(query));
+    if (!filtered.length) return '<p class="slot-modal-empty">Ничего не найдено или все блюда уже добавлены.</p>';
+    return SLOT_GROUPS.map((group) => {
+      const dishes = filtered.filter((dish) => group.dishes.some((item) => item.id === dish.id));
+      if (!dishes.length) return '';
+      return `
+        <section class="slot-modal-group">
+          <h3>${escapeHtml(group.label)}</h3>
+          <div class="slot-modal-grid">
+            ${dishes.map((dish) => `
+              <label class="slot-modal-dish">
+                <input type="checkbox" value="${escapeHtml(dish.id)}" data-slot-modal-dish ${slotModalSelected.has(dish.id) ? 'checked' : ''}>
+                <span class="check-mark">${icon('i-check')}</span>
+                ${dishPhoto(dish, 'slot-modal-photo')}
+                <span class="slot-modal-dish-copy"><strong>${escapeHtml(dish.name)}</strong><small>${escapeHtml(money(dish.price))}</small></span>
+              </label>`).join('')}
+          </div>
+        </section>`;
+    }).join('');
+  }
+
+  function updateSlotModalFooter() {
+    const button = document.querySelector('[data-slot-modal-save]');
+    const counter = document.getElementById('slot-modal-selected-count');
+    if (button) {
+      button.disabled = slotModalSelected.size === 0;
+      button.innerHTML = `${icon('i-plus')} Добавить выбранные (${slotModalSelected.size})`;
+    }
+    if (counter) counter.textContent = `Выбрано: ${slotModalSelected.size}`;
+  }
+
+  function renderSlotModal() {
+    if (!slotModalContext) {
+      dom.adminModalRoot.innerHTML = '';
+      document.body.style.overflow = '';
+      return;
+    }
+    dom.adminModalRoot.innerHTML = `
+      <div class="admin-modal-backdrop">
+        <div class="admin-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="slot-modal-title">
+          <header class="admin-modal-header">
+            <div><p class="section-kicker">Гастро-буфет</p><h2 id="slot-modal-title">${escapeHtml(slotModalContext.title)}</h2></div>
+            <button class="admin-modal-close" type="button" data-slot-modal-close aria-label="Закрыть">${icon('i-close')}</button>
+          </header>
+          <div class="admin-modal-body">
+            <label class="slot-modal-search">${icon('i-search')}<input id="slot-modal-search" type="search" placeholder="Найти блюдо…" autocomplete="off" value="${escapeHtml(slotModalQuery)}"></label>
+            <div class="slot-modal-list" id="slot-modal-list">${slotModalListMarkup()}</div>
+          </div>
+          <footer class="admin-modal-footer">
+            <span id="slot-modal-selected-count">Выбрано: ${slotModalSelected.size}</span>
+            <div>
+              <button class="button button--secondary" type="button" data-slot-modal-close>Отмена</button>
+              <button class="button button--primary" type="button" data-slot-modal-save disabled>${icon('i-plus')} Добавить выбранные (0)</button>
+            </div>
+          </footer>
+        </div>
+      </div>`;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function openSlotModal(editor) {
+    slotModalContext = {
+      scope: editor.dataset.slotScope,
+      dayIndex: Number(editor.dataset.day),
+      slot: editor.dataset.slot,
+      date: dom.overrideDate.value,
+      title: editor.querySelector('.slot-editor-head strong').textContent
+    };
+    slotModalSelected = new Set();
+    slotModalQuery = '';
+    renderSlotModal();
+    window.setTimeout(() => {
+      const search = document.getElementById('slot-modal-search');
+      if (search) search.focus();
+    }, 30);
+  }
+
+  function closeSlotModal() {
+    slotModalContext = null;
+    slotModalSelected.clear();
+    slotModalQuery = '';
+    renderSlotModal();
+  }
+
+  function persistSlotContext(context, message) {
+    const target = slotTarget(context);
+    if (!target || !target[context.slot]) return false;
+    if (context.scope === 'week') {
+      const weeklyMenu = {
+        ...state.weeklyMenu,
+        [context.dayIndex]: {
+          breakfast: [...target.breakfast],
+          lunch: [...target.lunch]
+        }
+      };
+      return persist({ ...state, weeklyMenu }, message, 'success');
+    }
+    const overrides = { ...(state.overrides || {}) };
+    if (target.breakfast.length || target.lunch.length) {
+      overrides[context.date] = {
+        ...(target.breakfast.length ? { breakfast: [...target.breakfast] } : {}),
+        ...(target.lunch.length ? { lunch: [...target.lunch] } : {})
+      };
+    } else {
+      delete overrides[context.date];
+    }
+    return persist({ ...state, overrides }, message, 'success');
+  }
+
+  function saveSlotModal() {
+    if (!slotModalContext || !slotModalSelected.size) return;
+    const context = { ...slotModalContext };
+    const target = slotTarget(context);
+    if (!target || !target[context.slot]) return;
+    slotModalSelected.forEach((id) => {
+      if (SLOT_DISH_IDS.has(id) && !target[context.slot].includes(id)) target[context.slot].push(id);
+    });
+    const count = slotModalSelected.size;
+    closeSlotModal();
+    persistSlotContext(context, `Добавлено и сохранено блюд: ${count}.`);
+  }
+
+  function slotTabsMarkup(scope) {
+    return `
+      <div class="slot-tabs" role="tablist" aria-label="Приём пищи">
+        <button class="slot-tab${buffetActiveSlot === 'breakfast' ? ' is-active' : ''}" type="button" role="tab" aria-selected="${buffetActiveSlot === 'breakfast'}" data-buffet-slot-tab="breakfast" data-tab-scope="${scope}">Завтраки</button>
+        <button class="slot-tab${buffetActiveSlot === 'lunch' ? ' is-active' : ''}" type="button" role="tab" aria-selected="${buffetActiveSlot === 'lunch'}" data-buffet-slot-tab="lunch" data-tab-scope="${scope}">Обеды</button>
+      </div>`;
+  }
+
   function slotEditorMarkup(scope, dayIndex, slot, ids) {
     const selected = normalizeDishIds(ids);
     const title = slot === 'breakfast' ? 'Завтрак · 09:00–11:00' : 'Обед · 11:00–17:00';
-    const available = Data.buffetDishes.filter((dish) => !selected.includes(dish.id));
+    const available = SLOT_CATALOG.filter((dish) => !selected.includes(dish.id));
     const dayAttribute = scope === 'week' ? `data-day="${dayIndex}"` : '';
     const dishes = selected.length ? selected.map((id) => {
       const dish = dishById(id);
@@ -418,7 +576,7 @@
       return `
         <div class="slot-dish">
           ${dishPhoto(dish, 'slot-dish-photo')}
-          <span class="slot-dish-copy"><strong>${escapeHtml(dish.name)}</strong><small>${escapeHtml(money(dish.price))}</small></span>
+          <strong class="slot-dish-name">${escapeHtml(dish.name)}</strong>
           <button class="slot-remove" type="button" data-slot-action="remove" data-dish-id="${escapeHtml(id)}" aria-label="Удалить ${escapeHtml(dish.name)}">${icon('i-close')}</button>
         </div>`;
     }).join('') : '<p class="slot-empty">Блюда пока не добавлены</p>';
@@ -428,11 +586,7 @@
         <div class="slot-editor-head"><strong>${title}</strong><span>${selected.length} ${plural(selected.length, ['блюдо', 'блюда', 'блюд'])}</span></div>
         <div class="slot-dish-list">${dishes}</div>
         <div class="slot-add-row">
-          <select data-slot-picker aria-label="${escapeHtml(title)}: добавить блюдо">
-            <option value="">Добавить блюдо…</option>
-            ${available.map((dish) => `<option value="${escapeHtml(dish.id)}">${escapeHtml(dish.name)} · ${escapeHtml(money(dish.price))}</option>`).join('')}
-          </select>
-          <button class="slot-add-button" type="button" data-slot-action="add" ${available.length ? '' : 'disabled'}>${icon('i-plus')}<span>Добавить блюдо</span></button>
+          <button class="slot-add-button" type="button" data-slot-action="open" ${available.length ? '' : 'disabled'}>${icon('i-plus')}<span>Добавить блюдо</span></button>
         </div>
       </div>`;
   }
@@ -443,13 +597,13 @@
       return `
         <div class="week-row">
           <div class="week-day"><span class="day-dot">${day.short}</span><span>${day.full}</span></div>
-          ${slotEditorMarkup('week', day.index, 'breakfast', menu.breakfast)}
-          ${slotEditorMarkup('week', day.index, 'lunch', menu.lunch)}
+          ${slotEditorMarkup('week', day.index, buffetActiveSlot, menu[buffetActiveSlot])}
         </div>`;
     }).join('');
 
     dom.weekEditor.innerHTML = `
-      <div class="week-editor-head" aria-hidden="true"><span>День</span><span>Завтраки</span><span>Обеды</span></div>
+      ${slotTabsMarkup('week')}
+      <div class="week-editor-head" aria-hidden="true"><span>День</span><span>${buffetActiveSlot === 'breakfast' ? 'Завтраки · 09:00–11:00' : 'Обеды · 11:00–17:00'}</span></div>
       ${rows}`;
     bindSlotEditorEvents();
   }
@@ -458,8 +612,8 @@
     if (!dom.overrideDate.value) dom.overrideDate.value = Store.dateKey();
     if (reset) resetOverrideDraft();
     dom.overrideFields.innerHTML = `
-      ${slotEditorMarkup('override', null, 'breakfast', overrideDraft.breakfast)}
-      ${slotEditorMarkup('override', null, 'lunch', overrideDraft.lunch)}`;
+      ${slotTabsMarkup('override')}
+      ${slotEditorMarkup('override', null, buffetActiveSlot, overrideDraft[buffetActiveSlot])}`;
     dom.removeOverride.disabled = !overrideDraft.breakfast.length && !overrideDraft.lunch.length;
     bindSlotEditorEvents();
   }
@@ -475,7 +629,7 @@
       target[slot] = target[slot].filter((id) => id !== dishId);
     }
     if (action === 'add') {
-      if (dishId && Data.buffetDishes.some((dish) => dish.id === dishId) && !target[slot].includes(dishId)) {
+      if (dishId && SLOT_DISH_IDS.has(dishId) && !target[slot].includes(dishId)) {
         target[slot].push(dishId);
       } else if (!dishId) {
         showToast('Сначала выберите блюдо в списке.', 'info');
@@ -485,44 +639,43 @@
     return true;
   }
 
-  function repaintSlot(editor) {
-    const scrollY = window.scrollY;
-    if (editor.dataset.slotScope === 'week') renderWeekEditor();
-    else renderOverrideFields(false);
-    window.scrollTo({ top: scrollY, behavior: 'instant' });
-  }
-
   function handleSlotAction(event) {
     const action = event.target.closest('[data-slot-action]');
     if (!action) return;
     const editor = action.closest('[data-slot-scope]');
     if (!editor) return;
-    const dishId = action.dataset.slotAction === 'add'
-      ? editor.querySelector('[data-slot-picker]').value
-      : action.dataset.dishId;
-    if (updateSlot(editor, action.dataset.slotAction, dishId)) repaintSlot(editor);
-  }
-
-  function handleSlotChange(event) {
-    const picker = event.target.closest('[data-slot-picker]');
-    if (!picker || !picker.value) return;
-    const editor = picker.closest('[data-slot-scope]');
-    if (editor && updateSlot(editor, 'add', picker.value)) repaintSlot(editor);
+    if (action.dataset.slotAction === 'open') {
+      openSlotModal(editor);
+      return;
+    }
+    if (action.dataset.slotAction === 'remove') {
+      const dishId = action.dataset.dishId;
+      updateSlot(editor, 'remove', dishId);
+      const dish = dishById(dishId);
+      persistSlotContext({
+        scope: editor.dataset.slotScope,
+        dayIndex: Number(editor.dataset.day),
+        slot: editor.dataset.slot,
+        date: dom.overrideDate.value
+      }, `«${dish ? dish.name : 'Блюдо'}» удалено и сохранено.`);
+    }
   }
 
   function bindSlotEditorEvents() {
+    document.querySelectorAll('[data-buffet-slot-tab]').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        buffetActiveSlot = button.dataset.buffetSlotTab === 'lunch' ? 'lunch' : 'breakfast';
+        renderWeekEditor();
+        renderOverrideFields(false);
+      });
+    });
     document.querySelectorAll('[data-slot-scope]').forEach((editor) => {
       editor.querySelectorAll('[data-slot-action]').forEach((button) => {
         button.addEventListener('click', (event) => {
           event.preventDefault();
           event.stopPropagation();
           handleSlotAction(event);
-        });
-      });
-      editor.querySelectorAll('[data-slot-picker]').forEach((picker) => {
-        picker.addEventListener('change', (event) => {
-          event.stopPropagation();
-          handleSlotChange(event);
         });
       });
     });
@@ -587,7 +740,7 @@
         return;
       }
       const ids = [...menu.breakfast, ...menu.lunch];
-      if (ids.some((id) => !BUFFET_IDS.has(id))) {
+      if (ids.some((id) => !SLOT_DISH_IDS.has(id))) {
         showToast('В расписание можно добавлять только блюда гастро-буфета.', 'error');
         return;
       }
@@ -613,7 +766,7 @@
       showToast('Добавьте хотя бы одно блюдо для точечного изменения.', 'error');
       return;
     }
-    if ([...breakfast, ...lunch].some((id) => !BUFFET_IDS.has(id))) {
+    if ([...breakfast, ...lunch].some((id) => !SLOT_DISH_IDS.has(id))) {
       showToast('Выбранное блюдо не относится к гастро-буфету.', 'error');
       return;
     }
@@ -1084,6 +1237,27 @@
       window.scrollTo({ top: scrollY, behavior: 'instant' });
     });
 
+    dom.adminModalRoot.addEventListener('click', (event) => {
+      if (event.target.closest('[data-slot-modal-close]')) closeSlotModal();
+      if (event.target.closest('[data-slot-modal-save]')) saveSlotModal();
+    });
+    dom.adminModalRoot.addEventListener('input', (event) => {
+      if (event.target.id === 'slot-modal-search') {
+        slotModalQuery = event.target.value;
+        const list = document.getElementById('slot-modal-list');
+        if (list) list.innerHTML = slotModalListMarkup();
+      }
+    });
+    dom.adminModalRoot.addEventListener('change', (event) => {
+      if (!event.target.matches('[data-slot-modal-dish]')) return;
+      if (event.target.checked) slotModalSelected.add(event.target.value);
+      else slotModalSelected.delete(event.target.value);
+      updateSlotModalFooter();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && slotModalContext) closeSlotModal();
+    });
+
     dom.refreshOrders.addEventListener('click', () => syncState(true));
 
     document.querySelectorAll('[data-order-archive]').forEach((button) => {
@@ -1158,8 +1332,5 @@
     if (!document.hidden) syncState(false);
   });
   window.addEventListener('focus', () => syncState(false));
-  window.setInterval(() => {
-    if (!document.hidden) syncState(false);
-  }, 3000);
   window.setInterval(updateClock, 30000);
 })();
